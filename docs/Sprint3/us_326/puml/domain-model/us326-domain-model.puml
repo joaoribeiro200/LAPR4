@@ -1,0 +1,38 @@
+@startuml us326-domain-model
+!define ENTITY(name) class name << (E,#FFAAAA) >>
+
+ENTITY(Drone) {
+    - id: Long
+    - serialNumber: SerialNumber
+    - model: DroneModel
+    - status: DroneStatus
+    - currentUsageTime: int
+}
+
+ENTITY(RecordMaintenance) {
+    - id: Long
+    - maintenanceTypeId: Long
+    - actualSessionTimeMinutes: int
+    - recordedAt: LocalDateTime
+    - description: String
+}
+
+ENTITY(MaintenanceType) {
+    - id: Long
+    - name: String
+    - description: String
+    - resetsUsageTime: Boolean
+}
+
+enum DroneStatus {
+    ACTIVE
+    NEEDS_MAINTENANCE
+    MAINTENANCE
+    DEACTIVATED
+}
+
+Drone "1"-- "*"RecordMaintenance : "has maintenance history"
+RecordMaintenance "*"--"1" MaintenanceType : "of type"
+Drone "*"--"1" DroneStatus : "has status"
+
+@enduml

@@ -1,0 +1,51 @@
+@startuml
+skinparam monochrome true
+skinparam classAttributeIconSize 0
+
+class ActivateDeactivateFigureCategoryUI {
+    - ActivateDeactivateFigureCategoryController controller
+    + boolean show()
+}
+
+class ActivateDeactivateFigureCategoryController {
+    - FigureCategoryRepository repository
+    + List<FigureCategoryDTO> listAllCategories()
+    + void changeCategoryStatus(Long id, String newStatus)
+}
+
+interface FigureCategoryRepository {
+    + Optional<FigureCategory> findById(Long id)
+    + Iterable<FigureCategory> findAll()
+    + void save(FigureCategory category)
+}
+
+class FigureCategory {
+    - Long id
+    - CategoryName name
+    - FigureCategoryStatus status
+    - LocalDateTime createdOn
+    - LocalDateTime lastUpdatedOn
+    + void activate()
+    + void deactivate()
+    + FigureCategoryDTO toDTO()
+}
+
+enum FigureCategoryStatus{
+    ACTIVE
+    INACTIVE
+}
+
+class FigureCategoryDTO {
+    - String id
+    - String name
+    - String status
+    - LocalDateTime createdOn
+    - LocalDateTime lastUpdatedOn
+}
+
+ActivateDeactivateFigureCategoryUI --> ActivateDeactivateFigureCategoryController : uses
+ActivateDeactivateFigureCategoryController --> FigureCategoryRepository : uses
+FigureCategoryRepository --> FigureCategory : manages
+FigureCategory --> FigureCategoryDTO : converts to
+FigureCategory --> FigureCategoryStatus : has/changes
+@enduml

@@ -1,0 +1,64 @@
+@startuml US220_ClassDiagram
+
+package "Class Diagram" {
+
+  class Customer {
+    - VATNumber vatNumber
+    - Address address
+    - CustomerRepresentative representative
+    + getVatNumber()
+    + getAddress()
+    + getRepresentative()
+  }
+
+  class CustomerRepresentative {
+    - String username
+    - String fullName
+    - Email email
+    - PhoneNumber phoneNumber
+    - SystemUser userAccount
+  }
+
+  class SystemUser {
+    - String username
+    - String passwordHash
+    - Set<Role> roles
+  }
+
+  class VATNumber {
+    - String vatNumber
+    + static valueOf(String)
+  }
+
+  class Address {
+    - String address
+    + static valueOf(String)
+  }
+
+  class Email {
+    - String address
+    + Email(String)
+  }
+
+  class PhoneNumber {
+    - String phoneNumber
+    + static valueOf(String)
+  }
+
+  enum Role {
+    REPRESENTATIVE
+    CRM_EMPLOYEE
+  }
+}
+
+Customer "1" *-- "1" VATNumber
+Customer "1" *-- "1" Address
+Customer "1" *-- "1" CustomerRepresentative
+
+CustomerRepresentative "1" *-- "1" Email
+CustomerRepresentative "1" *-- "1" PhoneNumber
+CustomerRepresentative "1" *-- "1" SystemUser
+
+SystemUser "1" *-- "*" Role
+
+@enduml

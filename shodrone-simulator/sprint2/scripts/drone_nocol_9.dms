@@ -1,0 +1,6 @@
+# drone_nocol_9.dms - High Altitude, Up/Down at (70,0,Z)
+0.0;70;0;0    # Starts on ground
+1.0;70;0;30   # Up to Z=30
+2.0;70;0;35   # Little higher
+3.0;70;0;30   # Down a bit
+4.0;70;0;0    # Lands

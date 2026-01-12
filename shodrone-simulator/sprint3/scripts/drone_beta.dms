@@ -1,0 +1,7 @@
+# drone_beta.dms
+0.0;10;0;5
+0.5;10;20;5
+1.0;20;20;5 # Deliberate collision with alpha
+1.5;0;0;5
+2.0;10;0;5
+2.5;10;0;0

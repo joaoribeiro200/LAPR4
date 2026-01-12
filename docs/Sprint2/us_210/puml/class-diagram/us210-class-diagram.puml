@@ -1,0 +1,64 @@
+@startuml ClassDiagram
+
+package "User Management" {
+    class UserManagementService {
+        +registerNewUser(...)
+        +deactivateUser()
+        +activateUser()
+    }
+
+    class SystemUserBuilder {
+        +with(...)
+        +withPassword()
+        +withRoles()
+        +build()
+    }
+
+    class SystemUser {
+        +username()
+        +email()
+        +name()
+        +isActive()
+        +activate()
+        +deactivate()
+    }
+
+    interface PasswordPolicy {
+        +isSatisfiedBy(password)
+    }
+
+    class ShodronePasswordPolicy {
+        +isSatisfiedBy(password)
+        +strength(password)
+    }
+
+    enum PasswordStrength {
+        WEAK
+        GOOD
+        EXCELLENT
+    }
+
+    class PasswordEncoder {
+        +encode(rawPassword)
+        +matches(rawPassword, encoded)
+    }
+
+    class UserRepository {
+        +save()
+        +findByActive()
+        +findAll()
+    }
+}
+
+UserManagementService --> SystemUserBuilder
+UserManagementService --> PasswordPolicy
+UserManagementService --> PasswordEncoder
+UserManagementService --> UserRepository
+SystemUserBuilder --> SystemUser
+SystemUser --> PasswordPolicy
+ShodronePasswordPolicy ..|> PasswordPolicy
+SystemUser --> Username
+SystemUser --> EmailAddress
+SystemUser --> RoleSet
+
+@enduml

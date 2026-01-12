@@ -1,0 +1,113 @@
+@startuml us326-class-diagram
+!define ENTITY(name) class name << (E,#FFAAAA) >>
+!define CONTROLLER(name) class name << (C,#AAFFAA) >>
+!define UI(name) class name << (U,#AAAAFF) >>
+!define DTO(name) class name << (D,#FFFFAA) >>
+
+UI(AddMaintenanceRecordToDroneUI) {
+    - controller: AddMaintenanceRecordController
+    + doShow(): boolean
+    + headline(): String
+    - printDroneList(drones: Iterable<Drone>): void
+    - printMaintenanceTypes(types: Iterable<MaintenanceType>): void
+    - printResult(result: RecordMaintenanceDTO, serialNumber: String): void
+    - promptNonEmptyWithExit(message: String): String
+    - cancel(): boolean
+}
+
+class AddMaintenanceRecordToDroneAction {
+        +execute(): boolean
+   }
+
+CONTROLLER(AddMaintenanceRecordController) {
+    - droneRepository: DroneRepository
+    - maintenanceTypeRepository: MaintenanceTypeRepository
+    - authz: AuthorizationService
+    + addRecordToDrone(serialNumber: String, maintenanceTypeId: String, description: String): RecordMaintenanceDTO
+    + listAllDrones(): Iterable<Drone>
+    + listAllMaintenanceTypes(): Iterable<MaintenanceType>
+}
+
+ENTITY(Drone) {
+    - id: Long
+    - serialNumber: SerialNumber
+    - model: DroneModel
+    - status: DroneStatus
+    - currentUsageTime: int
+    - recordHistory: List<RecordMaintenance>
+    - usageLogs: List<UsageLog>
+    + recordMaintenance(maintenanceTypeId: Long, description: String, user: SystemUser): RecordMaintenance
+    + recordMaintenance(maintenanceTypeId: Long, description: String, user: SystemUser, recordedAt: LocalDateTime): RecordMaintenance
+    + resetCurrentUsageTime(): void
+    + activate(): void
+    + getRecordHistory(): List<RecordMaintenance>
+    + status(): DroneStatus
+    + currentUsageTime(): int
+}
+
+ENTITY(RecordMaintenance) {
+    - id: Long
+    - maintenanceTypeId: Long
+    - actualSessionTimeMinutes: int
+    - recordedAt: LocalDateTime
+    - description: String
+    - drone: Drone
+    - user: SystemUser
+    + toDTO(): RecordMaintenanceDTO
+    + identity(): Long
+    + maintenanceTypeId(): Long
+    + actualSessionTimeMinutes(): int
+    + recordedAt(): LocalDateTime
+    + description(): String
+    + drone(): Drone
+    + user(): SystemUser
+}
+
+ENTITY(MaintenanceType) {
+    - id: Long
+    - name: String
+    - description: String
+    - resetsUsageTime: Boolean
+    + getName(): String
+    + getResetsUsageTime(): Boolean
+    + identity(): Long
+}
+
+DTO(RecordMaintenanceDTO) {
+    + logId: Long
+    + droneId: Long
+    + maintenanceTypeId: Long
+    + actualSessionTimeMinutes: int
+    + recordedAt: LocalDateTime
+    + description: String
+    + username: String
+}
+
+enum DroneStatus {
+    ACTIVE
+    NEEDS_MAINTENANCE
+    MAINTENANCE
+    DEACTIVATED
+}
+
+interface DroneRepository {
+  +findAll(): List<Drone>
+  +findBySerialNumber(serialNumber: String): Optional<Drone>
+}
+
+interface MaintenanceTypeRepository {
+  +findAll(): List<MaintenanceType>
+  +findById(id: String): Optional<MaintenanceType>
+}
+
+AddMaintenanceRecordToDroneAction --> AddMaintenanceRecordToDroneUI
+AddMaintenanceRecordToDroneUI --> AddMaintenanceRecordController
+AddMaintenanceRecordController --> DroneRepository
+AddMaintenanceRecordController --> MaintenanceTypeRepository
+AddMaintenanceRecordController ..> RecordMaintenanceDTO : creates
+Drone --> RecordMaintenance : creates >
+Drone --> DroneStatus
+RecordMaintenance --> Drone
+RecordMaintenance --> MaintenanceType
+RecordMaintenance ..> RecordMaintenanceDTO : converts to >
+@enduml

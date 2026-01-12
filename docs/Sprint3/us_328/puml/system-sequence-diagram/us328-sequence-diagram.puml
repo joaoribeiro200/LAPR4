@@ -1,0 +1,124 @@
+@startuml us328-sequence-diagram
+
+actor "Drone Tech" as DT
+participant "ListDronesNeedingPreventiveMaintenanceUI" as UI
+participant "ListDronesNeedingPreventiveMaintenanceController" as Controller
+participant "AuthorizationService" as Auth
+participant "DroneRepository" as DroneRepo
+participant "MaintenanceTypeRepository" as MaintenanceRepo
+participant "Drone" as Drone
+participant "MaintenanceType" as MaintType
+
+activate DT
+DT -> UI : accessListDronesNeeding()
+activate UI
+
+UI -> DT : promptDateOption("Use today's date? (Y/N)")
+DT -> UI : selectOption(option)
+
+alt option == "N"
+    UI -> DT : promptDate("Enter reference date (dd/MM/yyyy)")
+    DT -> UI : enterDate(inputDate)
+    UI -> UI : parseDate(inputDate)
+else option != "N"
+    UI -> UI : date = LocalDate.now()
+end
+
+UI -> Controller : listDronesNeedingPreventiveMaintenance(date)
+activate Controller
+
+Controller -> Auth : ensureAuthenticatedUserHasAnyOf(POWER_USER, DRONE_TECH)
+activate Auth
+Auth --> Controller : authorized
+deactivate Auth
+
+Controller -> DroneRepo : findAll()
+activate DroneRepo
+DroneRepo --> Controller : allDrones
+deactivate DroneRepo
+
+loop for each drone in allDrones
+    Controller -> Controller : calculateUsageSinceReset(drone, date)
+    activate Controller
+    
+    Controller -> Drone : getRecordHistory()
+    activate Drone
+    Drone --> Controller : maintenanceRecords
+    deactivate Drone
+    
+    Controller -> Controller : lastResetDate = null
+    
+    loop for each record in maintenanceRecords
+        Controller -> MaintenanceRepo : findById(record.maintenanceTypeId())
+        activate MaintenanceRepo
+        MaintenanceRepo --> Controller : Optional<MaintenanceType>
+        deactivate MaintenanceRepo
+        
+        alt MaintenanceType found
+            Controller -> MaintType : getResetsUsageTime()
+            activate MaintType
+            MaintType --> Controller : resetsUsageTime
+            deactivate MaintType
+            
+            alt resetsUsageTime == true AND recordDate <= date
+                Controller -> Controller : updateLastResetDate(record.recordedAt())
+            end
+        else MaintenanceType not found
+            Controller --> UI : throw IllegalArgumentException
+        end
+    end
+    
+    alt lastResetDate == null
+        Controller -> Controller : lastResetDate = LocalDateTime.MIN
+    end
+    
+    Controller -> Drone : getUsageLogs()
+    activate Drone
+    Drone --> Controller : usageLogs
+    deactivate Drone
+    
+    Controller -> Controller : totalUsage = 0
+    
+    loop for each log in usageLogs
+        alt log.recordedAt() > lastResetDate AND log.recordedAt().date() <= date
+            Controller -> Controller : totalUsage += log.sessionUsageTimeMinutes()
+        end
+    end
+    
+    Controller -> Drone : model().getMaintenanceThreshold()
+    activate Drone
+    Drone --> Controller : maintenanceThreshold
+    deactivate Drone
+    
+    alt totalUsage >= maintenanceThreshold
+        Controller -> Controller : addToResultList(drone)
+    end
+    
+    deactivate Controller
+end
+
+Controller --> UI : List<Drone> dronesNeedingMaintenance
+deactivate Controller
+
+alt dronesNeedingMaintenance.isEmpty()
+    UI -> DT : displayNoMaintenanceNeeded(date)
+else dronesNeedingMaintenance not empty
+    UI -> DT : displayMaintenanceNeededHeader()
+    loop for each drone in dronesNeedingMaintenance
+        UI -> DT : displayDroneInfo(drone.id, drone.serialNumber, drone.model, drone.status)
+    end
+    UI -> DT : displaySeparator()
+end
+
+alt DateTimeParseException
+    UI -> DT : displayInvalidDateError()
+else IllegalArgumentException
+    UI -> DT : displayArgumentError(message)
+else General Exception
+    UI -> DT : displayGeneralError(message)
+end
+
+deactivate UI
+deactivate DT
+
+@enduml

@@ -1,0 +1,62 @@
+@startuml
+skinparam monochrome true
+skinparam classAttributeIconSize 0
+
+class RegisterFigureCategoryUI {
+    - CreateFigureCategoryController controller
+    + boolean show()
+    - FigureCategoryStatus selectStatus()
+}
+
+class RegisterFigureCategoryAction{
+    - boolean execute()
+}
+
+class CreateFigureCategoryController {
+    - AuthorizationService authz
+    - FigureCategoryRepository repository
+    + FigureCategoryDTO createFigureCategory(FigureCategoryDTO dto)
+}
+
+class FigureCategoryDTO {
+    - String id
+    - String name
+    - String status
+    - String createdBy
+    - String createdOn
+    + String getName()
+    + String getStatus()
+}
+
+class FigureCategory {
+    - CategoryName name
+    - FigureCategoryStatus status
+    + FigureCategory(CategoryName name)
+    + FigureCategoryDTO toDTO()
+}
+
+interface FigureCategoryRepository {
+    + Optional<FigureCategory> findByName(CategoryName name)
+    + FigureCategory save(FigureCategory entity)
+}
+
+class CategoryName {
+    - String name
+    + CategoryName(String name)
+}
+
+enum FigureCategoryStatus {
+    ACTIVE
+    INACTIVE
+}
+
+RegisterFigureCategoryAction --> RegisterFigureCategoryUI : executes >
+RegisterFigureCategoryUI --> CreateFigureCategoryController : uses
+CreateFigureCategoryController --> FigureCategoryRepository : uses
+CreateFigureCategoryController --> FigureCategory : creates
+CreateFigureCategoryController --> FigureCategoryDTO : creates
+FigureCategory --> FigureCategoryDTO : uses
+FigureCategoryRepository --> FigureCategory : uses
+FigureCategory --> FigureCategoryStatus : has
+FigureCategory --> CategoryName : has
+@enduml

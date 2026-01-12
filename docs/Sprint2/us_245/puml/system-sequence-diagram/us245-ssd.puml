@@ -1,0 +1,68 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor DroneTech
+participant ":RegisterFigureCategoryUI" as UI
+participant ":RegisterFigureCategoryAction" as Action
+participant ":CreateFigureCategoryController" as CTRL
+participant ":FigureCategoryRepository" as REPO
+participant ":RepositoryFactory" as FACTORY
+participant ":FigureCategoryDTO" as DTO
+participant ":FigureCategory" as ENTITY
+
+activate DroneTech
+Action -> UI: "executes the UI"
+
+    DroneTech -> UI: "Register Figure Category" request
+    activate UI
+    UI -> DroneTech: Asks for figure category name
+
+    DroneTech -> UI: Gives the figure category name
+
+    UI -> DroneTech: Asks for figure category status
+
+    DroneTech -> UI: Inserts the figure category status
+
+    UI --> UI : Checks the choice
+
+    alt choice is invalid
+        UI -> DroneTech: Error message
+    else choice is valid
+        UI -> CTRL : createFigureCategory(final FigureCategoryDTO dto)
+        activate CTRL
+
+        CTRL -> REPO: findByName(name)
+        activate REPO
+        REPO --> CTRL: Optional<FigureCategory>
+        deactivate REPO
+
+        alt category exists
+            CTRL -> UI: Error message
+            deactivate CTRL
+        else category does not exist
+            CTRL -> ENTITY: Create new FigureCategory
+            activate ENTITY
+            ENTITY --> CTRL: FigureCategory instance
+            deactivate ENTITY
+
+            CTRL -> REPO: save(entity)
+            activate REPO
+            REPO --> CTRL: Persisted FigureCategory
+            deactivate REPO
+
+            CTRL -> DTO: Convert entity to DTO
+            activate DTO
+            DTO --> CTRL: FigureCategoryDTO
+            deactivate DTO
+
+            CTRL -> UI: Return created DTO
+            deactivate CTRL
+        end
+    end
+
+    UI -> DroneTech: Success message with created category details
+    deactivate UI
+
+@enduml

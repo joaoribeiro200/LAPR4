@@ -1,0 +1,98 @@
+@startuml us327-record-usage-sequence
+
+actor "Drone Tech" as DT
+participant "RecordDroneUsageUI" as UI
+participant "RecordDroneUsageController" as Controller
+participant "AuthorizationService" as Auth
+participant "DroneRepository" as Repository
+participant "Drone" as Drone
+participant "UsageLog" as Log
+
+activate DT
+DT -> UI : selectOption("Register Usage")
+activate UI
+
+UI -> Controller : listAllActiveDrones()
+activate Controller
+Controller -> Repository : findAll()
+activate Repository
+Repository --> Controller : allDrones
+deactivate Repository
+Controller --> UI : activeDrones
+deactivate Controller
+
+UI -> UI : displayActiveDronesAndCheckIfEmpty()
+UI -> DT : displayActiveDrones()
+DT -> UI : enterSerialNumber()
+
+UI -> DT : promptUsageTime()
+DT -> UI : enterMinutes(minutesUsed)
+
+UI -> DT : promptDescription()
+DT -> UI : enterDescription(description)
+
+UI -> Controller : recordDroneUsage(serialNumber, minutesUsed, description)
+activate Controller
+
+Controller -> Auth : ensureAuthenticatedUserHasAnyOf(DRONE_TECH, POWER_USER)
+activate Auth
+Auth --> Controller : authorized
+deactivate Auth
+
+Controller -> Repository : findBySerialNumber(serialNumber)
+activate Repository
+Repository --> Controller : Optional<Drone>
+deactivate Repository
+
+alt Drone found
+    Controller -> Drone : recordUsage(minutesUsed, description)
+    activate Drone
+    
+    Drone -> Drone : validateStatus()
+    alt Status is valid (ACTIVATED)
+        Drone -> Drone : currentUsageTime += minutesUsed
+        create Log
+        Drone -> Log : new UsageLog(this, minutesUsed, description, now())
+        Drone -> Drone : usageLogs.add(newLog)
+        
+        alt currentUsageTime >= maintenanceThreshold
+            Drone -> Drone : status = NEEDS_MAINTENANCE
+        end
+        
+        Drone --> Controller : UsageLog
+    else Status invalid (MAINTENANCE/DEACTIVATED)
+        Drone --> Controller : throw IllegalStateException
+    end
+    deactivate Drone
+    
+    Controller -> Repository : save(drone)
+    activate Repository
+    Repository --> Controller : savedDrone
+    deactivate Repository
+    
+    Controller -> Controller : createUsageLogDTO(usageLog)
+    Controller --> UI : UsageLogDTO
+else Drone not found
+    Controller --> UI : throw IllegalArgumentException
+end
+deactivate Controller
+
+alt Success
+    UI -> UI : printUsageResult(usageLogDTO, serialNumber)
+    UI -> Controller : findBySerialNumber(serialNumber)
+    activate Controller
+    Controller -> Repository : findBySerialNumber(serialNumber)
+    activate Repository
+    Repository --> Controller : Optional<Drone>
+    deactivate Repository
+    Controller --> UI : Optional<Drone>
+    deactivate Controller
+    UI -> DT : displaySuccessMessage()
+else Error
+    UI -> DT : displayErrorMessage()
+end
+
+deactivate UI
+deactivate DT
+
+@enduml

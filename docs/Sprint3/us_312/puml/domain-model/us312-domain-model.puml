@@ -1,0 +1,35 @@
+@startuml
+' US312 Domain Model
+
+!theme vibrant
+hide empty members
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam Linetype ortho
+
+package "Show Proposal Management" <<Rectangle>> {
+    class ShowProposal <<AggregateRoot>> {
+    }
+
+    class ShowProposalFigure <<Entity>> {
+    }
+
+package "Figure Management" <<Rectangle>> {
+    class Figure <<AggregateRoot>> {
+    }
+}
+
+package "Drone Management" <<Rectangle>> {
+    class DroneType <<AggregateRoot>> {
+    }
+}
+
+' Relationships
+ShowProposal "1" *-- "0..*" ShowProposalFigure : contains >
+ShowProposalFigure "0..*" -- "1" Figure : references >
+
+Figure "0..*" o-- "0..*" DroneType : requires >
+
+@enduml

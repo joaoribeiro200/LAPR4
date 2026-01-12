@@ -1,0 +1,31 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+top to bottom direction
+
+skinparam classAttributeIconSize 0
+
+hide circle
+hide methods
+
+class FigureCategory{
+ - id
+ - name
+ - createdOn
+ - updatedOn
+}
+
+class FigureCategoryStatus{
+ ACTIVE
+ INACTIVE
+}
+
+class DroneTech{
+}
+
+DroneTech -- "*" FigureCategory : lists >
+FigureCategory "*" -- "1" FigureCategoryStatus : has >
+DroneTech -- FigureCategoryStatus : changes >
+@enduml

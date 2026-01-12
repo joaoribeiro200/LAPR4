@@ -1,0 +1,15 @@
+# drone_alpha_complex.dms
+# Starts at (0,0,10)
+0.0;0;0;10
+# Moves to (50,0,10)
+1.0;50;0;10
+# Moves to (50,50,10) - Potential collision with Beta at T=2.0
+2.0;50;50;10
+# Moves to (0,50,10)
+3.0;0;50;10
+# Returns to (0,0,10)
+4.0;0;0;10
+# Hovers
+5.0;0;0;10
+# Lands
+6.0;0;0;0

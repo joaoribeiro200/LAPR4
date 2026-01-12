@@ -1,0 +1,89 @@
+@startuml
+title US241 - Add Drone to Inventory - Sequence Diagram
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Drone Tech" as User
+participant ":AddDroneToInventoryUI" as UI
+participant ":AddDroneToInvetoryController" as CTRL
+participant ":DroneModelRepository" as MODEL_REPO
+participant ":DroneRepository" as DRONE_REPO
+participant ":DroneDTOParser" as PARSER
+participant "drone:Drone" as DRONE_ENTITY
+participant "sn:SerialNumber" as SN_VO
+participant "dto:DroneDTO" as DTO
+participant "modelEntity:DroneModel" as MODEL_ENTITY_CTRL_VALIDATION
+participant "modelForParsing:DroneModel" as MODEL_ENTITY_PARSER
+
+activate User
+User -> UI: launches "Add Drone to Inventory" flow
+activate UI
+
+UI -> User: requests Serial Number
+User -> UI: provides Serial Number (e.g., "SN123")
+
+UI -> User: requests Model Name
+User -> UI: provides Model Name (e.g., "ModelX")
+
+UI -> DTO**: create(serialNumber, modelName, "activated")
+UI -> CTRL: addDroneToInventory(dto)
+activate CTRL
+
+CTRL -> MODEL_REPO: findByName(dto.getModelName())
+activate MODEL_REPO
+MODEL_REPO --> CTRL: Optional<DroneModel> (modelEntityCtrlValidation)
+deactivate MODEL_REPO
+
+alt modelEntityCtrlValidation is not present
+    CTRL --> UI: throw IllegalArgumentException("Drone model not found: " + dto.getModelName())
+    activate UI
+    UI -> User: shows error "Error: Drone model not found: ..."
+    deactivate UI
+    deactivate CTRL
+    deactivate User
+else modelEntityCtrlValidation is present
+    CTRL -> DRONE_REPO: findBySerialNumber(dto.getSerialNumber())
+    activate DRONE_REPO
+    DRONE_REPO --> CTRL: Optional<Drone> (existingDrone)
+    deactivate DRONE_REPO
+
+    alt existingDrone is present
+        CTRL --> UI: throw IllegalArgumentException("Drone with serial number " + dto.getSerialNumber() + " already exists")
+        activate UI
+        UI -> User: shows error "Error: Drone with serial number ... already exists"
+        deactivate UI
+        deactivate CTRL
+        deactivate User
+    else serial number is unique
+        CTRL -> PARSER: valueOf(dto)
+        activate PARSER
+        PARSER -> MODEL_REPO: findByName(dto.getModelName())
+        activate MODEL_REPO
+        MODEL_REPO --> PARSER: Optional<DroneModel> (modelForParsing)
+        deactivate MODEL_REPO
+
+        PARSER -> SN_VO**: create(dto.getSerialNumber())
+        PARSER -> DRONE_ENTITY**: create(sn, modelForParsing.get())
+        PARSER --> CTRL: droneEntity
+        deactivate PARSER
+
+        CTRL -> DRONE_REPO: save(droneEntity)
+        activate DRONE_REPO
+        DRONE_REPO --> CTRL: savedDroneEntity
+        deactivate DRONE_REPO
+
+        CTRL -> savedDroneEntity: toDTO()
+        activate DRONE_ENTITY
+        savedDroneEntity --> CTRL: savedDroneDTO
+        deactivate DRONE_ENTITY
+
+        CTRL --> UI: return savedDroneDTO
+        deactivate CTRL
+
+        UI -> User: show success message with savedDroneDTO details
+        deactivate UI
+    end
+end
+deactivate User
+@enduml

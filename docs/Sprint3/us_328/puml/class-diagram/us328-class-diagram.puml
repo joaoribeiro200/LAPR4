@@ -1,0 +1,119 @@
+@startuml us328-class-diagram
+
+!define ENTITY class
+!define CONTROLLER class
+!define UI class
+!define REPOSITORY interface
+!define ENUM enum
+
+    UI ListDronesNeedingPreventiveMaintenanceUI {
+        - controller : ListDronesNeedingPreventiveMaintenanceController
+        + doShow() : boolean
+        - promptNonEmptyWithExit(message : String) : String
+        - cancel() : boolean
+        + headline() : String
+    }
+
+    class ListDronesNeedingPreventiveMaintenanceAction {
+                +execute(): boolean
+           }
+
+    CONTROLLER ListDronesNeedingPreventiveMaintenanceController {
+        - authz : AuthorizationService
+        - droneRepository : DroneRepository
+        - maintenanceTypeRepository : MaintenanceTypeRepository
+        + listDronesNeedingPreventiveMaintenance(date : LocalDate) : List<Drone>
+        - calculateUsageSinceReset(drone : Drone, date : LocalDate) : int
+    }
+
+    ENTITY Drone {
+        - id : Long
+        - serialNumber : SerialNumber
+        - model : DroneModel
+        - status : DroneStatus
+        - currentUsageTime : int
+        - usageLogs : List<UsageLog>
+        - recordHistory : List<RecordMaintenance>
+        + getUsageLogs() : List<UsageLog>
+        + getRecordHistory() : List<RecordMaintenance>
+        + model() : DroneModel
+    }
+
+    ENTITY DroneModel {
+        - id : Long
+        - modelName : String
+        - maintenanceThresholdMinutes : int
+        + getMaintenanceThreshold() : int
+        + toDTO() : DroneModelDTO
+    }
+
+    ENTITY UsageLog {
+        - id : Long
+        - sessionUsageTimeMinutes : int
+        - recordedAt : LocalDateTime
+        - description : String
+        - drone : Drone
+        + sessionUsageTimeMinutes() : int
+        + recordedAt() : LocalDateTime
+    }
+
+    ENTITY RecordMaintenance {
+        - id : Long
+        - actualSessionTimeMinutes : int
+        - recordedAt : LocalDateTime
+        - description : String
+        - user : SystemUser
+        - maintenanceTypeId : Long
+        - drone : Drone
+        + recordedAt() : LocalDateTime
+        + maintenanceTypeId() : Long
+    }
+
+    ENTITY MaintenanceType {
+        - id : Long
+        - name : String
+        - description : String
+        - resetsUsageTime : Boolean
+        + getId() : Long
+        + getResetsUsageTime() : Boolean
+        + toDTO() : MaintenanceTypeDTO
+    }
+
+    ENUM DroneStatus {
+        ACTIVATED
+        DEACTIVATED
+        MAINTENANCE
+        NEEDS_MAINTENANCE
+    }
+
+    REPOSITORY DroneRepository {
+        + findAll() : Iterable<Drone>
+        + findBySerialNumber(serialNumber : String) : Optional<Drone>
+        + save(drone : Drone) : Drone
+    }
+
+    REPOSITORY MaintenanceTypeRepository {
+        + findById(id : String) : Optional<MaintenanceType>
+        + findAll() : Iterable<MaintenanceType>
+    }
+
+
+' Relationships
+ListDronesNeedingPreventiveMaintenanceAction --> ListDronesNeedingPreventiveMaintenanceUI
+ListDronesNeedingPreventiveMaintenanceUI --> ListDronesNeedingPreventiveMaintenanceController : uses
+ListDronesNeedingPreventiveMaintenanceController --> DroneRepository : uses
+ListDronesNeedingPreventiveMaintenanceController --> MaintenanceTypeRepository : uses
+
+Drone --> DroneModel : has
+Drone --> DroneStatus : has
+Drone --> UsageLog : contains
+Drone --> RecordMaintenance : contains
+
+RecordMaintenance --> MaintenanceType : references by ID
+UsageLog --> Drone : belongs to
+RecordMaintenance --> Drone : belongs to
+
+ListDronesNeedingPreventiveMaintenanceController --> Drone : analyzes
+ListDronesNeedingPreventiveMaintenanceController --> MaintenanceType : checks reset behavior
+
+@enduml

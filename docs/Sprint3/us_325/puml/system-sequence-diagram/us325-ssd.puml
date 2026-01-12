@@ -1,0 +1,48 @@
+@startuml
+
+title US325 - System Sequence Diagram
+
+actor "Drone Tech" as tech
+participant "ListMaintenanceHistoryUI" as ui
+participant "ListMaintenanceHistoryController" as controller
+participant "DroneRepository" as repo
+participant "Drone" as drone
+
+tech -> ui: List Maintenance History
+activate ui
+
+ui -> controller: listAllDrones()
+activate controller
+controller -> repo: findAll()
+activate repo
+repo --> controller: List<Drone>
+deactivate repo
+controller --> ui: List<Drone>
+deactivate controller
+
+ui -> tech: Display Drone List
+tech -> ui: Select Drone and Date Range
+activate ui
+
+ui -> controller: listMaintenanceRecordsBetweenDates(serialNumber, startDate, endDate)
+activate controller
+controller -> repo: findBySerialNumber(serialNumber)
+activate repo
+repo --> controller: Optional<Drone>
+deactivate repo
+
+alt Drone Found
+    controller -> drone: listMaintenanceRecordsBetweenDates(serialNumberValue, startDate, endDate)
+    activate drone
+    drone --> controller: List<RecordMaintenance>
+    deactivate drone
+    controller --> ui: List<RecordMaintenance>
+else Drone Not Found
+    controller --> ui: IllegalArgumentException
+end
+deactivate controller
+
+ui -> tech: Display Maintenance Records
+deactivate ui
+
+@enduml 

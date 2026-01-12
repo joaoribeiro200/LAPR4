@@ -1,0 +1,13 @@
+@startuml
+actor Administrator
+participant ListUsersUI
+participant ListUsersController
+participant UserManagementService
+
+Administrator -> ListUsersUI: Request list
+ListUsersUI -> ListUsersController: allUsers()
+ListUsersController -> UserManagementService: allUsers()
+UserManagementService --> ListUsersController: users
+ListUsersController --> ListUsersUI: users
+ListUsersUI -> Administrator: Display user list
+@enduml

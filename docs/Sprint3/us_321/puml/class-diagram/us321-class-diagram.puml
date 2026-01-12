@@ -1,0 +1,59 @@
+@startuml
+title US321 - Add Maintenance Type - Class Diagram
+
+package "Presentation" <<Rectangle>> {
+    class RegisterMaintenanceTypeUI <<UI>> {
+        - theController : RegisterMaintenanceTypeController
+        + doShow() : boolean
+        + headline() : String
+    }
+
+    class RegisterMaintenanceTypeAction <<Action>> {
+        + execute() : boolean
+    }
+}
+
+package "Application" <<Rectangle>> {
+    class RegisterMaintenanceTypeController <<Controller>> {
+        - authz : AuthorizationService
+        - repository : MaintenanceTypeRepository
+        + registerMaintenanceType(name:String, description:String, resetsUsageTime:Boolean) : MaintenanceType
+    }
+}
+
+package "Domain" <<Rectangle>> {
+    class MaintenanceType <<AggregateRoot>> {
+        - id : Long
+        - name : String
+        - description : String
+        - resetsUsageTime : Boolean
+        + MaintenanceType(name:String, description:String, resetsUsageTime:Boolean)
+        + getId() : Long
+        + getName() : String
+        + getDescription() : String
+        + getResetsUsageTime() : Boolean
+    }
+
+    class MaintenanceTypeDTO <<DTO>> {
+        + id : Long
+        + name : String
+        + description : String
+        + resetsUsageTime : Boolean
+    }
+}
+
+package "Repository" <<Rectangle>> {
+    interface MaintenanceTypeRepository <<Repository>> {
+        + save(maintenanceType:MaintenanceType) : MaintenanceType
+        + findByName(name:String) : Optional<MaintenanceType>
+        + findById(id:String) : Optional<MaintenanceType>
+    }
+}
+
+RegisterMaintenanceTypeUI ..> RegisterMaintenanceTypeController : uses
+RegisterMaintenanceTypeAction ..> RegisterMaintenanceTypeUI : calls
+RegisterMaintenanceTypeController ..> MaintenanceTypeRepository : uses
+RegisterMaintenanceTypeController ..> MaintenanceType : creates
+MaintenanceType ..> MaintenanceTypeDTO : converts to
+
+@enduml

@@ -1,0 +1,46 @@
+@startuml us317-domain-model
+
+!define ENTITY class
+!define VALUE_OBJECT class
+!define ENUM enum
+!define AGGREGATE_ROOT class
+
+    
+    AGGREGATE_ROOT ShowProposal {
+        - id : Long <<identity>>
+        - originatingShowRequest : ShowRequest
+        - totalNumberOfDrones : int
+        - estimatedCostPerDrone : double
+        - simulationVideoLink : String
+        - status : ProposalStatus
+        - feedback : String
+        - crmResponse : String
+        - customerAcceptanceEmailReference : String
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+    }
+
+    ENTITY ShowRequest {
+        - id : Long <<identity>>
+        - proposal : String
+        - location : String
+        - date : String
+        - time : String
+        - status : String
+    }
+
+    ENUM ProposalStatus {
+        DRAFT
+        SENT_TO_CUSTOMER
+        ACCEPTED_BY_CUSTOMER
+        REJECTED_BY_CUSTOMER
+        ACCEPTED
+        SCHEDULED
+        COMPLETED
+    }
+
+' Relationships
+ShowProposal --> ShowRequest : originates from
+ShowProposal --> ProposalStatus : has
+
+@enduml

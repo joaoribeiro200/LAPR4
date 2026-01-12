@@ -1,0 +1,56 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+top to bottom direction
+
+skinparam classAttributeIconSize 0
+
+hide circle
+hide methods
+
+class Customer <<entity>> {
+  - vatNumber (VATNumber)
+  - name
+}
+
+class CustomerRepresentative <<entity>> {
+  - id
+  - name
+  - email (Email)
+  - phoneNumber (PhoneNumber)
+  - position
+  - status (RepresentativeStatus)
+}
+
+class VATNumber <<value object>> {
+  - number
+}
+
+class Email <<value object>> {
+  - address
+}
+
+class PhoneNumber <<value object>> {
+  - number
+}
+
+enum RepresentativeStatus {
+  ACTIVE
+  DISABLED
+}
+
+class SystemUser <<entity>> {
+}
+
+
+Customer "1" -- "1" VATNumber : identified by >
+Customer "1" -- "0..*" CustomerRepresentative : has >
+
+CustomerRepresentative "1" -- "1" RepresentativeStatus : has status >
+CustomerRepresentative "1" -- "1" Email : has email >
+CustomerRepresentative "0..1" -- "1" PhoneNumber : has phone >
+CustomerRepresentative "1" -- "1" SystemUser : linked to >
+
+@enduml

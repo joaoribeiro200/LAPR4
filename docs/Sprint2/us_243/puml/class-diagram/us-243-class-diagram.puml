@@ -1,0 +1,119 @@
+@startuml
+title US243 - List Drones in Inventory - Class Diagram (Based on Provided Code)
+skinparam monochrome true
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "com.shodrone.presentation.drones" {
+  class ListDronesUI {
+    - controller: ListDronesController
+    # doShow(): boolean
+    + headline(): String
+  }
+
+  class ListDronesAction {
+    + execute(): boolean
+  }
+}
+
+package "com.shodrone.dronemanagement.application" {
+  class ListDronesController <<Application Service>> {
+    - service: ListDroneService
+    + ListDronesController()
+    + allDrones(): List<DroneDTO>
+    + findDronesByStatus(status: DroneStatus): List<DroneDTO>
+    + findDronesByModelName(modelName: String): List<DroneDTO>
+  }
+
+  class ListDroneService <<Application Service>> {
+    - authz: AuthorizationService
+    - repository: DroneRepository
+    + ListDroneService(authz, repository)
+    + listAllDrones(): Iterable<Drone>
+    + listDronesByModel(modelName: String): Iterable<Drone>
+    + listDronesByStatus(status: DroneStatus): Iterable<Drone>
+  }
+}
+
+package "com.shodrone.dronemanagement.dto" {
+  class DroneDTO <<DTO>> {
+    - id: Long 
+    - serialNumber: String
+    - modelName: String
+    - status: String
+    + getSerialNumber(): String
+    + getModelName(): String
+    + getStatus(): String
+  }
+}
+
+package "com.shodrone.dronemanagement.domain" {
+  class Drone <<AggregateRoot>> {
+    + serialNumber: SerialNumber
+    + model: DroneModel
+    + status: DroneStatus
+    + toDTO(): DroneDTO
+  }
+
+  class SerialNumber <<ValueObject>> {
+    - serialNumber: String
+    + toString(): String
+  }
+
+  class DroneModel <<AggregateRoot>> {
+    + modelName: String ' Simplified for diagram
+    + toDTO(): DroneModelDTO ' From US240 context
+  }
+
+  enum DroneStatus {
+    ACTIVATED
+    DEACTIVATED
+    MAINTENANCE
+  }
+}
+
+package "com.shodrone.dronemanagement.repositories" {
+  interface DroneRepository <<Repository>> {
+    + findAll(): Iterable<Drone>
+    + findByModelName(modelName: String): List<Drone>
+    + findByStatus(status: DroneStatus): List<Drone>
+    ' + findByModelNameAndStatus(modelName: String, status: DroneStatus): List<Drone>
+  }
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+  interface AuthorizationService {
+    + ensureAuthenticatedUserHasAnyOf(roles: Role...)
+  }
+}
+
+package "com.shodrone.usermanagement.domain" {
+  enum ShodroneRoles {
+    DRONE_TECH
+    POWER_USER
+    ADMIN
+  }
+}
+
+' Relationships
+ListDronesAction .> ListDronesUI : creates & shows
+
+ListDronesUI --> ListDronesController : uses >
+
+ListDronesController --> ListDroneService : uses >
+ListDronesController ..> DroneDTO : processes (output list of DTOs)
+
+ListDroneService --> DroneRepository : uses >
+ListDroneService --> AuthorizationService : uses >
+ListDroneService ..> ShodroneRoles : uses for authz role check
+
+Drone "1" *-- "1" SerialNumber : has (composition)
+Drone "1" -- "1" DroneModel : refers to (association)
+Drone "1" *-- "1" DroneStatus : has (association to enum)
+
+Drone ..> DroneDTO : creates (via toDTO method) <
+
+DroneRepository ..> Drone : manages (dependency)
+
+@enduml

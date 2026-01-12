@@ -1,0 +1,3 @@
+NUM_DRONES: 2
+DRONE_0_SCRIPT: scripts/drone_alpha.dms
+DRONE_1_SCRIPT: scripts/drone_beta.dms

@@ -1,0 +1,15 @@
+@startuml
+actor Administrator
+participant ToggleUserStatusUI
+participant ToggleUserStatusController
+participant UserManagementService
+
+Administrator -> ToggleUserStatusUI: Request toggle user
+ToggleUserStatusUI -> ToggleUserStatusController: allUsers()
+ToggleUserStatusController -> UserManagementService: allUsers()
+
+ToggleUserStatusUI -> ToggleUserStatusController: deactivateUser(user) / activateUser(user)
+ToggleUserStatusController -> UserManagementService: deactivateUser(user) / activateUser(user)
+UserManagementService --> ToggleUserStatusController: SystemUser
+ToggleUserStatusController --> ToggleUserStatusUI: success/failure
+@enduml

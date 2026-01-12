@@ -1,0 +1,54 @@
+@startuml US220_DomainModel
+
+class Customer {
+  - vatNumber: VATNumber
+  - address: Address
+  - representative: CustomerRepresentative
+}
+
+class CustomerRepresentative {
+  - username: String
+  - fullName: String
+  - email: Email
+  - phone: PhoneNumber
+  - userAccount: SystemUser
+}
+
+class SystemUser {
+  - username: String
+  - passwordHash: String
+  - roles: Set<Role>
+}
+
+class VATNumber {
+  - vatNumber: String
+}
+
+class Address {
+  - address: String
+}
+
+class Email {
+  - address: String
+}
+
+class PhoneNumber {
+  - phoneNumber: String
+}
+
+enum Role {
+  REPRESENTATIVE
+  CRM_EMPLOYEE
+}
+
+Customer "1" --> "1" VATNumber
+Customer "1" --> "1" Address
+Customer "1" --> "1" CustomerRepresentative
+
+CustomerRepresentative "1" --> "1" Email
+CustomerRepresentative "1" --> "1" PhoneNumber
+CustomerRepresentative "1" --> "1" SystemUser
+
+SystemUser "1" --> "*" Role
+
+@enduml

@@ -1,0 +1,90 @@
+@startuml
+
+'========================
+' Enumerations
+'========================
+enum ProposalStatus {
+  DRAFT
+  SENT_TO_CUSTOMER
+}
+
+'========================
+' Entities
+'========================
+class ShowProposal {
+  - id : Long
+  - status : ProposalStatus
+  - simulationVideoLink : String
+  - gpsCoordinates : String
+  - date : LocalDate
+  - time : LocalTime
+  - duration : int
+  - insuranceAmount : BigDecimal
+  - crmManagerName : String
+  - sentAt : LocalDateTime
+  --
+  + canBeSent() : boolean
+  + markAsSent() : void
+}
+
+class Customer {
+  - id : Long
+  - companyName : String
+  - address : String
+  - vatNumber : String
+}
+
+class CustomerRepresentative {
+  - name : String
+  - email : String
+}
+
+class DroneModel {
+  - name : String
+  - specs : String
+}
+
+class DroneConfig {
+  - quantity : int
+}
+
+class Figure {
+  - id : Long
+  - name : String
+}
+
+'========================
+' Repositories
+'========================
+interface ShowProposalRepository {
+  + findById(id : Long) : Optional<ShowProposal>
+  + save(proposal : ShowProposal) : void
+}
+
+'========================
+' Services
+'========================
+class ProposalFormatterService {
+  + generateFormattedProposal(p : ShowProposal) : String
+}
+
+class SendShowProposalService {
+  - proposalRepo : ShowProposalRepository
+  - formatterService : ProposalFormatterService
+  --
+  + sendProposal(proposalId : Long) : void
+}
+
+'========================
+' Relationships
+'========================
+ShowProposal --> Customer : customer
+ShowProposal --> "1..*" DroneConfig : proposedDrones
+ShowProposal --> "1..*" Figure : figures
+DroneConfig --> DroneModel : droneModel
+
+SendShowProposalService --> ShowProposalRepository
+SendShowProposalService --> ProposalFormatterService
+ProposalFormatterService --> ShowProposal
+
+@enduml

@@ -1,0 +1,56 @@
+@startuml
+title US315 - Add Video to Proposal - Class Diagram
+
+package "Presentation" {
+    class AddVideoToProposalUI {
+        - theController: AddVideoToProposalController
+        + doShow(): void
+        + headline(): String
+    }
+}
+
+package "Application" {
+    class AddVideoToProposalAction {
+        + execute(): void
+    }
+    
+    class AddVideoToProposalController {
+        - authz: AuthorizationService
+        - proposalRepo: ShowProposalRepository
+        - fileStorage: FileStorageService
+        + addVideoToProposal(proposalId: Long, videoFile: File): void
+    }
+}
+
+package "Domain" {
+    class ShowProposal {
+        - id: Long
+        - simulationVideoLink: String
+        - status: ProposalStatus
+        + setSimulationVideoLink(link: String): void
+        + updateStatus(status: ProposalStatus): void
+    }
+    
+    enum ProposalStatus {
+        DRAFT
+        VIDEO_ADDED
+        SENT_TO_CUSTOMER
+        ACCEPTED
+        REJECTED
+    }
+}
+
+package "Repository" {
+    interface ShowProposalRepository {
+        + findById(id: Long): Optional<ShowProposal>
+        + save(proposal: ShowProposal): ShowProposal
+    }
+}
+
+
+AddVideoToProposalUI --> AddVideoToProposalController : uses
+AddVideoToProposalAction --> AddVideoToProposalUI : calls
+AddVideoToProposalController --> ShowProposalRepository : uses
+AddVideoToProposalController --> ShowProposal : creates/updates
+ShowProposal --> ProposalStatus : has
+@enduml

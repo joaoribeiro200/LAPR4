@@ -1,0 +1,5 @@
+NUM_DRONES: 4
+DRONE_0_SCRIPT: scripts/drone_alpha_complex.dms
+DRONE_1_SCRIPT: scripts/drone_beta_complex.dms
+DRONE_2_SCRIPT: scripts/drone_gamma_complex.dms
+DRONE_3_SCRIPT: scripts/drone_delta_complex.dms

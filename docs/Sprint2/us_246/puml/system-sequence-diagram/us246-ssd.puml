@@ -1,0 +1,50 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor DroneTech
+participant ":EditFigureCategoryUI" as UI
+participant ":EditFigureCategoryAction" as Action
+participant ":EditFigureCategoryController" as CTRL
+participant ":FigureCategoryRepository" as REPO
+participant ":FigureCategory" as ENTITY
+
+activate DroneTech
+Action -> UI: Executes the UI
+
+DroneTech -> UI: "Edit Figure Category" request
+activate UI
+UI -> DroneTech: Asks for category ID and new name
+
+DroneTech -> UI: Provides category ID and new name
+
+UI -> CTRL: editFigureCategoryName(id, newName)
+activate CTRL
+CTRL -> REPO: findById(id)
+activate REPO
+REPO --> CTRL: Optional<FigureCategory>
+deactivate REPO
+
+alt category does not exist
+    CTRL -> UI: Error message
+    deactivate CTRL
+else category exists
+    CTRL -> ENTITY: updateName(newName)
+    activate ENTITY
+    ENTITY --> CTRL: Updated FigureCategory
+    deactivate ENTITY
+
+    CTRL -> REPO: save(entity)
+    activate REPO
+    REPO --> CTRL: Persisted FigureCategory
+    deactivate REPO
+
+    CTRL -> UI: Success message
+    deactivate CTRL
+end
+
+UI -> DroneTech: Success message
+deactivate UI
+
+@enduml

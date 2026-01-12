@@ -1,0 +1,51 @@
+@startuml
+
+title US325 - Class Diagram
+
+class ListMaintenanceHistoryUI {
+  -controller: ListMaintenanceHistoryController
+  +show(): boolean
+  -printDroneList(drones: List<Drone>): void
+  -printMaintenanceRecords(records: List<RecordMaintenance>): void
+}
+
+class ListMaintenanceHistoryController {
+  -droneRepository: DroneRepository
+  +listAllDrones(): List<Drone>
+  +listMaintenanceRecordsBetweenDates(serialNumber: String, startDate: LocalDate, endDate: LocalDate): List<RecordMaintenance>
+  +listAllMaintenanceRecords(serialNumber: String): List<RecordMaintenance>
+}
+
+class Drone {
+  -serialNumber: String
+  -status: DroneStatus
+  -currentUsageTime: int
+  -recordHistory: List<RecordMaintenance>
+  +listMaintenanceRecords(startDate: LocalDate, endDate: LocalDate): List<RecordMaintenance>
+  +listAllMaintenanceRecords(): List<RecordMaintenance>
+}
+
+class RecordMaintenance {
+  -maintenanceTypeId: Long
+  -description: String
+  -recordedAt: LocalDateTime
+  -actualSessionTimeMinutes: int
+  -user: SystemUser
+}
+
+interface DroneRepository {
+  +findAll(): List<Drone>
+  +findBySerialNumber(serialNumber: String): Optional<Drone>
+}
+
+class ListMaintenanceHistoryAction {
+        +execute(): boolean
+    }
+
+ListMaintenanceHistoryAction --> ListMaintenanceHistoryUI
+ListMaintenanceHistoryUI --> ListMaintenanceHistoryController : uses
+ListMaintenanceHistoryController --> DroneRepository : uses
+ListMaintenanceHistoryController --> Drone : uses
+Drone *-- RecordMaintenance : contains
+
+@enduml 

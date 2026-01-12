@@ -1,0 +1,81 @@
+@startuml
+
+actor "Drone Tech" as DT
+participant "GenerateShowDescriptionUI" as UI
+participant "GenerateShowDescriptionController" as Controller
+participant "GenerateShowDescriptionService" as Service
+participant "ShowProposalRepository" as ProposalRepo
+participant "CustomerRepository" as CustomerRepo
+participant "AuthorizationService" as Authz
+
+DT -> UI: execute()
+activate UI
+
+UI -> Controller: listAcceptedProposals()
+activate Controller
+
+Controller -> Authz: ensureAuthenticatedUserHasAnyOf(DRONE_TECH, POWER_USER)
+activate Authz
+Authz --> Controller: authorized
+deactivate Authz
+
+Controller -> ProposalRepo: findByStatus(SCHEDULED)
+activate ProposalRepo
+ProposalRepo --> Controller: List<ShowProposal>
+deactivate ProposalRepo
+
+Controller --> UI: List<ShowProposal>
+deactivate Controller
+
+UI -> DT: select proposal and output path
+deactivate UI
+
+DT -> UI: confirm()
+activate UI
+
+UI -> Controller: generateShowDescription(proposalId)
+activate Controller
+
+Controller -> Authz: ensureAuthenticatedUserHasAnyOf(DRONE_TECH, POWER_USER)
+activate Authz
+Authz --> Controller: authorized
+deactivate Authz
+
+Controller -> Service: generateShowDescription(proposalId)
+activate Service
+
+Service -> ProposalRepo: ofIdentity(proposalId)
+activate ProposalRepo
+ProposalRepo --> Service: ShowProposal
+deactivate ProposalRepo
+
+Service -> CustomerRepo: findByVATNumber(vatNumber)
+activate CustomerRepo
+CustomerRepo --> Service: Customer
+deactivate CustomerRepo
+
+Service --> Controller: String description
+deactivate Service
+
+Controller --> UI: String description
+deactivate Controller
+
+UI -> Controller: saveShowDescription(proposalId, outputPath)
+activate Controller
+
+Controller -> Service: saveShowDescription(proposalId, outputPath)
+activate Service
+
+Service -> Service: generateShowDescription(proposalId)
+Service -> Service: write to file
+
+Service --> Controller: void
+deactivate Service
+
+Controller --> UI: void
+deactivate Controller
+
+UI --> DT: success message
+deactivate UI
+
+@enduml 

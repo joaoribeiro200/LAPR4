@@ -1,0 +1,16 @@
+# drone_gamma_complex.dms
+# Starts at (25,25,0)
+0.0;25;25;0
+# Moves up to (25,25,20)
+0.5;25;25;20
+# Hovers
+1.0;25;25;20
+# Moves horizontally to (35,25,20) - Potential collision with Delta at T=2.5
+1.5;30;25;20
+2.0;32;25;20
+2.5;35;25;20  # Collision with Delta (Delta will be at 35,25,20)
+# Moves back down
+3.0;35;25;10
+3.5;35;25;0
+# Lands
+4.0;35;25;0

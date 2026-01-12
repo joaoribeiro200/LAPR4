@@ -1,0 +1,141 @@
+@startuml
+title US241 - Add Drone to Inventory - Class Diagram
+skinparam monochrome true
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "com.shodrone.presentation.drones" {
+  class AddDroneToInventoryUI {
+    - controller: AddDroneToInvetoryController
+    # doShow(): boolean
+    + headline(): String
+  }
+
+  class AddDroneToInventoryAction {
+    + execute(): boolean
+  }
+}
+
+package "com.shodrone.dronemanagement.application" {
+  class AddDroneToInvetoryController <<Application Service>> {
+    - authz: AuthorizationService
+    - modelRepository: DroneModelRepository
+    - droneRepository: DroneRepository
+    - parser: DroneDTOParser
+    + AddDroneToInvetoryController(authz, modelRepo, droneRepo)
+    + addDroneToInventory(dto: DroneDTO): DroneDTO
+  }
+
+  class DroneDTOParser <<Application Utility>> {
+    - modelRepository: DroneModelRepository
+    + DroneDTOParser(modelRepository: DroneModelRepository)
+    + valueOf(dto: DroneDTO): Drone
+  }
+}
+
+package "com.shodrone.dronemanagement.dto" {
+  class DroneDTO <<DTO>> {
+    - id: Long
+    - serialNumber: String
+    - modelName: String
+    - status: String
+    + DroneDTO(serialNumber, modelName, status)
+    + DroneDTO(id, serialNumber, modelName, status)
+    + getSerialNumber(): String
+    + getModelName(): String
+    + getStatus(): String
+  }
+}
+
+package "com.shodrone.dronemanagement.domain" {
+  class Drone <<AggregateRoot>> {
+    - id: Long
+    - serialNumber: SerialNumber
+    - model: DroneModel
+    - status: DroneStatus
+    + Drone(serialNumber: SerialNumber, model: DroneModel)
+    + identity(): Long
+    + serialNumber(): SerialNumber
+    + model(): DroneModel
+    + status(): DroneStatus
+    + activate()
+    + deactivate()
+    + setToMaintenance()
+    + toDTO(): DroneDTO
+  }
+
+  class SerialNumber <<ValueObject>> {
+    - serialNumber: String
+    + valueOf(serialNumber: String): SerialNumber
+    + serialNumber(): String
+    + toString(): String
+  }
+
+  enum DroneStatus {
+    ACTIVATED
+    DEACTIVATED
+    MAINTENANCE
+  }
+
+  class DroneModel <<AggregateRoot>> {
+    .. From US240 ..
+    + modelName: String
+    + toDTO(): DroneModelDTO
+    + findByName(name: String): Optional<DroneModel> ' Method in Repo
+  }
+}
+
+package "com.shodrone.dronemanagement.repositories" {
+  interface DroneRepository <<Repository>> {
+    + findBySerialNumber(serialNumber: String): Optional<Drone>
+    + save(drone: Drone): Drone
+  }
+
+  interface DroneModelRepository <<Repository>> {
+    .. From US240 ..
+    + findByName(name: String): Optional<DroneModel>
+  }
+}
+
+package "com.shodrone.usermanagement.domain" {
+  enum ShodroneRoles {
+    DRONE_TECH
+    POWER_USER
+    ADMIN
+  }
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+  interface AuthorizationService {
+    + ensureAuthenticatedUserHasAnyOf(roles: Role...)
+  }
+}
+
+
+' Relationships
+AddDroneToInventoryAction .> AddDroneToInventoryUI : creates & shows
+AddDroneToInventoryUI --> AddDroneToInvetoryController : uses >
+
+AddDroneToInvetoryController --> DroneDTOParser : uses >
+AddDroneToInvetoryController --> DroneRepository : uses >
+AddDroneToInvetoryController --> DroneModelRepository : uses >
+AddDroneToInvetoryController --> AuthorizationService : uses >
+AddDroneToInvetoryController ..> ShodroneRoles : uses for authz role check
+
+DroneDTOParser --> DroneModelRepository : uses >
+DroneDTOParser ..> Drone : creates >
+DroneDTOParser ..> SerialNumber : creates (via SerialNumber.valueOf) >
+
+AddDroneToInvetoryController ..> DroneDTO : processes (input/output)
+
+Drone "1" *-- "1" SerialNumber : has (composition)
+Drone "1" -- "1" DroneModel : refers to (association)
+Drone "1" *-- "1" DroneStatus : has (association to enum)
+
+Drone ..> DroneDTO : creates (via toDTO method) <
+
+DroneRepository ..> Drone : manages (dependency)
+DroneModelRepository ..> DroneModel : manages (dependency)
+
+@enduml

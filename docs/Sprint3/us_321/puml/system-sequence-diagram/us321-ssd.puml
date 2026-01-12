@@ -1,0 +1,33 @@
+@startuml
+title US321 - Add Maintenance Type - Sequence Diagram
+
+actor "Drone Tech" as User
+participant "<<UI>>\nRegisterMaintenanceTypeUI" as UI
+participant "<<Application>>\nRegisterMaintenanceTypeController" as Controller
+participant "<<Repository>>\nMaintenanceTypeRepository" as Repo
+participant "<<Domain>>\nMaintenanceType" as Domain
+
+User -> UI: execute()
+activate UI
+
+UI -> Controller: registerMaintenanceType(name,\ndescription,\nresetsUsageTime)
+activate Controller
+Controller -> Controller: ensureAuthenticatedUserHasAnyOf(DroneTech, ...)
+Controller -> Domain: new MaintenanceType(name, description, resetsUsageTime)
+activate Domain
+Domain -> Controller: MaintenanceType Object
+deactivate Domain
+Controller -> Repo: save(maintenanceType)
+activate Repo
+Repo --> Controller: persistedMaintenanceType
+deactivate Repo
+Controller --> UI: maintenanceType created
+deactivate Controller
+
+alt duplicate name or invalid fields
+    UI --> User: displayError("Name already in use or invalid input")
+else success
+    UI --> User: displaySuccess("Maintenance Type registered successfully.")
+end
+deactivate UI
+@enduml

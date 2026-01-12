@@ -1,0 +1,77 @@
+@startuml
+title Sequence Diagram - US345: Drone Language Analysis
+
+actor "Drone Tech" as DroneTech
+participant "Application Service" as AppService
+participant "DroneOneAnalyzer" as Analyzer1
+participant "DroneTwoAnalyzer" as Analyzer2
+participant "DroneOneLexer" as Lexer1
+participant "DroneOneParser" as Parser1
+participant "DroneOneSemanticVisitor" as Visitor1
+participant "DroneTwoLexer" as Lexer2
+participant "DroneTwoParser" as Parser2
+participant "DroneTwoSemanticVisitor" as Visitor2
+
+== Drone One Language Analysis ==
+DroneTech -> AppService : analyzeDroneProgram(programFile, "DroneOne")
+AppService -> Analyzer1 : analyzeFile(programFile)
+
+Analyzer1 -> Analyzer1 : readFileContent(programFile)
+Analyzer1 -> Lexer1 : new DroneOneLexer(charStream)
+Lexer1 --> Analyzer1 : tokens
+Analyzer1 -> Parser1 : new DroneOneParser(tokens)
+Parser1 --> Analyzer1 : parser instance
+
+Analyzer1 -> Parser1 : program()
+alt syntax is valid
+    Parser1 --> Analyzer1 : parseTree
+    
+    == Semantic Analysis ==
+    Analyzer1 -> Visitor1 : new DroneOneSemanticVisitor()
+    Analyzer1 -> Visitor1 : visit(parseTree)
+    Visitor1 -> Visitor1 : visitProgram(ctx)
+    Visitor1 -> Visitor1 : visitStatement(ctx)
+    Visitor1 -> Visitor1 : visitExpression(ctx)
+    Visitor1 --> Analyzer1 : semantic validation complete
+    
+    Analyzer1 --> AppService : success with analysis results
+    AppService --> DroneTech : "Analysis completed successfully"
+    
+else syntax has errors
+    Parser1 --> Analyzer1 : syntax errors
+    Analyzer1 --> AppService : failure with error details
+    AppService --> DroneTech : "Syntax errors found: [error details]"
+end
+
+== Drone Two Language Analysis ==
+DroneTech -> AppService : analyzeDroneProgram(programFile, "DroneTwo")
+AppService -> Analyzer2 : analyzeFile(programFile)
+
+Analyzer2 -> Analyzer2 : readFileContent(programFile)
+Analyzer2 -> Lexer2 : new DroneTwoLexer(charStream)
+Lexer2 --> Analyzer2 : tokens
+Analyzer2 -> Parser2 : new DroneTwoParser(tokens)
+Parser2 --> Analyzer2 : parser instance
+
+Analyzer2 -> Parser2 : program()
+alt syntax is valid
+    Parser2 --> Analyzer2 : parseTree
+    
+    == Semantic Analysis ==
+    Analyzer2 -> Visitor2 : new DroneTwoSemanticVisitor()
+    Analyzer2 -> Visitor2 : visit(parseTree)
+    Visitor2 -> Visitor2 : visitProgram(ctx)
+    Visitor2 -> Visitor2 : visitStatement(ctx)
+    Visitor2 -> Visitor2 : visitExpression(ctx)
+    Visitor2 --> Analyzer2 : semantic validation complete
+    
+    Analyzer2 --> AppService : success with analysis results
+    AppService --> DroneTech : "Analysis completed successfully"
+    
+else syntax has errors
+    Parser2 --> Analyzer2 : syntax errors
+    Analyzer2 --> AppService : failure with error details
+    AppService --> DroneTech : "Syntax errors found: [error details]"
+end
+
+@enduml

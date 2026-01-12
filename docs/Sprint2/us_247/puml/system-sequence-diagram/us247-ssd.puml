@@ -1,0 +1,24 @@
+@startuml
+actor DroneTech as User
+participant ListFigureCategoriesUI
+participant ListFigureCategoryController
+participant FigureCategoryRepository
+participant FigureCategory
+
+activate User
+User -> ListFigureCategoriesUI: show()
+activate ListFigureCategoriesUI
+ListFigureCategoriesUI -> ListFigureCategoryController: listAllCategories()
+activate ListFigureCategoryController
+ListFigureCategoryController -> FigureCategoryRepository: findAll()
+activate FigureCategoryRepository
+FigureCategoryRepository -> FigureCategory: retrieve all categories
+deactivate FigureCategoryRepository
+activate FigureCategory
+FigureCategory -> ListFigureCategoryController: convert to DTO
+deactivate FigureCategory
+ListFigureCategoryController -> ListFigureCategoriesUI: return list of DTOs
+deactivate ListFigureCategoryController
+ListFigureCategoriesUI -> User: display categories
+deactivate ListFigureCategoriesUI
+@enduml

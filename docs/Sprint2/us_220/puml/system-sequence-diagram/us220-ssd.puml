@@ -1,0 +1,35 @@
+@startuml US220_SSD
+
+actor CRM_COLLABORATOR as User
+
+participant RegisterCustomerUI
+participant RegisterCustomerController
+participant CustomerRepository
+participant SystemUserRepository
+
+User -> RegisterCustomerUI : Enter customer & representative data
+RegisterCustomerUI -> RegisterCustomerController : registerCustomer(data)
+RegisterCustomerController -> CustomerRepository : isVatNumberUnique(data.vatNumber)
+CustomerRepository --> RegisterCustomerController : true/false
+
+alt VAT number unique
+    RegisterCustomerController -> SystemUserRepository : isUsernameUnique(data.username)
+    SystemUserRepository --> RegisterCustomerController : true/false
+
+    alt username unique
+        RegisterCustomerController -> VATNumber : valueOf(data.vatNumber)
+        RegisterCustomerController -> Address : valueOf(data.address)
+        RegisterCustomerController -> Email : new(data.email)
+        RegisterCustomerController -> PhoneNumber : valueOf(data.phone)
+        RegisterCustomerController -> Customer : create(vatNumber, address, representative)
+        RegisterCustomerController -> CustomerRepository : save(customer)
+        RegisterCustomerController -> SystemUserRepository : save(systemUser)
+        RegisterCustomerController --> RegisterCustomerUI : success message
+    else username exists
+        RegisterCustomerController --> RegisterCustomerUI : error "Username already exists"
+    end
+else VAT number exists
+    RegisterCustomerController --> RegisterCustomerUI : error "VAT number already registered"
+end
+
+@enduml

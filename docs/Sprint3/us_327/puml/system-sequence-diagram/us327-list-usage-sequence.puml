@@ -1,0 +1,62 @@
+@startuml us327-list-usage-sequence
+
+actor "Drone Tech" as DT
+participant "RecordDroneUsageUI" as UI
+participant "RecordDroneUsageController" as Controller
+participant "DroneRepository" as Repository
+participant "Drone" as Drone
+
+activate DT
+DT -> UI : selectOption("List Usage Logs")
+activate UI
+
+UI -> Controller : listAllActiveDrones()
+activate Controller
+Controller -> Repository : findAll()
+activate Repository
+Repository --> Controller : allDrones
+deactivate Repository
+Controller --> UI : activeDrones
+deactivate Controller
+
+UI -> UI : displayActiveDronesAndCheckIfEmpty()
+UI -> DT : displayActiveDrones()
+DT -> UI : enterSerialNumber()
+
+UI -> Controller : getUsageLogsForDrone(serialNumber)
+activate Controller
+
+Controller -> Repository : findBySerialNumber(serialNumber)
+activate Repository
+Repository --> Controller : Optional<Drone>
+deactivate Repository
+
+alt Drone found
+    Controller -> Drone : getUsageLogs()
+    activate Drone
+    Drone --> Controller : List<UsageLog>
+    deactivate Drone
+    Controller --> UI : Iterable<UsageLog>
+else Drone not found
+    Controller --> UI : throw IllegalArgumentException
+end
+deactivate Controller
+
+alt Usage logs found
+    UI -> UI : formatUsageLogs(usageLogs)
+    loop for each UsageLog
+        UI -> DT : displayUsageLog(recordedAt, minutes, description)
+    end
+    UI -> DT : displayUsageLogsSummary()
+else No usage logs
+    UI -> DT : displayNoLogsMessage()
+end
+
+alt Error occurred
+    UI -> DT : displayErrorMessage()
+end
+
+deactivate UI
+deactivate DT
+
+@enduml

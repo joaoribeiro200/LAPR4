@@ -1,0 +1,22 @@
+@startuml
+
+title US325 - Domain Model
+
+class Drone {
+  +serialNumber: String
+  +status: DroneStatus
+  +currentUsageTime: int
+  +recordHistory: List<RecordMaintenance>
+}
+
+class RecordMaintenance {
+  +maintenanceTypeId: Long
+  +description: String
+  +recordedAt: LocalDateTime
+  +actualSessionTimeMinutes: int
+  +user: SystemUser
+}
+
+Drone "1" *-- "*" RecordMaintenance : contains >
+
+@enduml 

@@ -1,0 +1,23 @@
+@startuml
+class ToggleUserStatusUI {
+  - controller: ToggleUserStatusController
+  + doShow(): boolean
+}
+
+class ToggleUserStatusController {
+  - authz: AuthorizationService
+  - userSvc: UserManagementService
+  + allUsers(): Iterable<SystemUser>
+  + deactivateUser(user): SystemUser
+  + activateUser(user): SystemUser
+}
+
+class AuthorizationService
+class UserManagementService
+class SystemUser
+
+ToggleUserStatusUI --> ToggleUserStatusController
+ToggleUserStatusController --> AuthorizationService
+ToggleUserStatusController --> UserManagementService
+ToggleUserStatusController --> SystemUser
+@enduml

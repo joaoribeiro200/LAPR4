@@ -1,0 +1,19 @@
+Point aPoint = (0.0, 1.0, 1.5);
+Vector aDirection = (0.0, 0.0, 1.0) - (0.0, 1.0, 0.0);
+
+LinearVelocity aVelocity = 6.2;
+AngularVelocity rotVelocity = PI / 10;
+
+Point arrayOfPoints = ((0.0, 0.0, 0.0), (0.0, 0.0, 20.0), (0.0, 20.0, 20.0), (0.0, 30.0, 20.0), (-10.0, 50.0, 25.0));
+
+takeOff(10.5, aVelocity);
+land(aVelocity);
+move(aPoint, aVelocity);
+move(aDirection, aVelocity, 1500);
+movePath(arrayOfPoints, aVelocity);
+moveCircle(aPoint, PI / 2, rotVelocity);
+moveCircle(aPoint, 2000, rotVelocity);
+hoover(2000);
+
+lightsOn();
+lightsOff();

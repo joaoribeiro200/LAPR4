@@ -1,0 +1,113 @@
+@startuml
+skinparam monochrome true
+skinparam classAttributeIconSize 0
+hide empty members
+
+class AddCustomerRepresentativeUI {
+  - AddCustomerRepresentativeController controller
+  + boolean show()
+}
+
+class AddCustomerRepresentativeAction {
+  + boolean execute()
+}
+
+class AddCustomerRepresentativeController {
+  - AuthorizationService authz
+  - CustomerRepository customerRepository
+  - CustomerRepresentativeRepository representativeRepository
+  + CustomerRepresentativeDTO assignRepresentativeToCustomer(Long repId, String customerVat)
+  + Iterable<CustomerRepresentativeDTO> listUnassignedActiveRepresentatives()
+}
+
+class CustomerRepresentativeDTO {
+  - Long id
+  - String name
+  - String email
+  - PhoneNumber phoneNumber
+  - String status
+  + Long id()
+  + String name()
+}
+
+class CustomerRepresentative {
+  - Long id
+  - String name
+  - Email email
+  - PhoneNumber phoneNumber
+  - String position
+  - RepresentativeStatus status
+  - Customer customer
+  - SystemUser systemUser
+  + CustomerRepresentative(SystemUser user, String name, Email email, ...)
+  + CustomerRepresentativeDTO toDTO()
+  + void assignToCustomer(Customer customer)
+}
+
+class Customer {
+  - VATNumber vatNumber
+  - String name
+  + VATNumber vatNumber()
+}
+
+interface CustomerRepresentativeRepository {
+  + Optional<CustomerRepresentative> findById(Long id)
+  + CustomerRepresentative save(CustomerRepresentative entity)
+  + Iterable<CustomerRepresentative> findUnassignedRepresentatives()
+}
+
+interface CustomerRepository {
+  + Optional<Customer> findByVATNumber(VATNumber vatNumber)
+  + Iterable<Customer> findAll()
+}
+
+class VATNumber {
+  - String number
+  + VATNumber(String number)
+}
+
+class Email {
+  - String address
+  + Email(String address)
+}
+
+class PhoneNumber {
+  - String number
+  + PhoneNumber(String number)
+}
+
+enum RepresentativeStatus {
+  ACTIVE
+  DISABLED
+}
+
+interface AuthorizationService
+class SystemUser
+
+AddCustomerRepresentativeAction --> AddCustomerRepresentativeUI : executes >
+AddCustomerRepresentativeUI --> AddCustomerRepresentativeController : uses >
+
+AddCustomerRepresentativeController --> CustomerRepresentativeRepository : uses >
+AddCustomerRepresentativeController --> CustomerRepository : uses >
+AddCustomerRepresentativeController --> AuthorizationService : uses >
+AddCustomerRepresentativeController --> CustomerRepresentative : uses/modifies >
+AddCustomerRepresentativeController --> Customer : uses >
+AddCustomerRepresentativeController --> CustomerRepresentativeDTO : creates >
+AddCustomerRepresentativeController --> VATNumber : uses >
+
+
+CustomerRepresentative --> CustomerRepresentativeDTO : creates >
+CustomerRepresentative --> RepresentativeStatus : has >
+CustomerRepresentative --> Email : has >
+CustomerRepresentative --> PhoneNumber : has >
+CustomerRepresentative --> SystemUser : has >
+CustomerRepresentative --> Customer : assignedTo >
+
+CustomerRepository --> Customer : uses >
+CustomerRepository --> VATNumber : uses >
+
+CustomerRepresentativeRepository --> CustomerRepresentative : uses >
+
+Customer --> VATNumber : has >
+
+@enduml

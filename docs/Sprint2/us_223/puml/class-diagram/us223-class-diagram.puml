@@ -1,0 +1,75 @@
+@startuml
+skinparam monochrome true
+skinparam classAttributeIconSize 0
+hide empty members
+
+class EditCustomerRepresentativeUI {
+  - EditCustomerRepresentativeController controller
+  + boolean show()
+}
+
+class EditCustomerRepresentativeAction {
+  + boolean execute()
+}
+
+class EditCustomerRepresentativeController {
+  - AuthorizationService authz
+  - CustomerRepresentativeRepository representativeRepository
+  + void updateContactInfo(Long id, String newEmail, String newPhone)
+  + Iterable<CustomerRepresentative> getAllRepresentatives()
+}
+
+class CustomerRepresentative {
+  - Long id
+  - String name
+  - Email email
+  - PhoneNumber phoneNumber
+  - RepresentativeStatus status
+  + Long identity()
+  + String name()
+  + Email email()
+  + RepresentativeStatus status()
+  + void updateEmail(Email newEmail)
+  + void updatePhoneNumber(PhoneNumber newPhoneNumber)
+}
+
+interface CustomerRepresentativeRepository {
+  + Optional<CustomerRepresentative> findById(Long id)
+  + Iterable<CustomerRepresentative> findAllActive()
+  + CustomerRepresentative save(CustomerRepresentative entity)
+}
+
+class Email {
+  - String address
+  + Email(String address)
+}
+
+class PhoneNumber {
+  - String number
+  + PhoneNumber(String number)
+}
+
+enum RepresentativeStatus {
+  ACTIVE
+  DISABLED
+}
+
+interface AuthorizationService
+
+
+EditCustomerRepresentativeAction --> EditCustomerRepresentativeUI : executes >
+EditCustomerRepresentativeUI --> EditCustomerRepresentativeController : uses >
+
+EditCustomerRepresentativeController --> CustomerRepresentativeRepository : uses >
+EditCustomerRepresentativeController --> AuthorizationService : uses >
+EditCustomerRepresentativeController --> CustomerRepresentative : uses/modifies >
+EditCustomerRepresentativeController --> Email : creates >
+EditCustomerRepresentativeController --> PhoneNumber : creates >
+
+CustomerRepresentativeRepository --> CustomerRepresentative : manages >
+
+CustomerRepresentative --> Email : has >
+CustomerRepresentative --> PhoneNumber : has >
+CustomerRepresentative --> RepresentativeStatus : has >
+
+@enduml

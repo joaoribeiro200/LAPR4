@@ -1,0 +1,7 @@
+# drone_nocol_8.dms - High Altitude, Small Square around (0,70,30)
+0.0;0;70;30
+1.0;5;70;30
+2.0;5;75;30
+3.0;0;75;30
+4.0;0;70;30  # Back to start
+5.0;0;70;0   # Lands

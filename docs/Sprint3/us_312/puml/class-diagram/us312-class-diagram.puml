@@ -1,0 +1,154 @@
+@startuml
+title US312 - Add Figure to Proposal - Class Diagram
+
+package "Presentation" <<Rectangle>> {
+    class AddFigureToShowProposalAction <<Action>> {
+        + execute() : boolean
+    }
+
+    class AddFigureToShowProposalUI <<UI>> {
+        - controller : AddFigureToShowProposalController
+        # doShow() : boolean
+        + headline() : String
+    }
+}
+
+package "Application" <<Rectangle>> {
+    class AddFigureToShowProposalController <<Application>> {
+        - authz : AuthorizationService
+        - proposalRepo : ShowProposalRepository
+        - figureRepo : FigureRepository
+        - droneModelRepo : DroneModelRepository
+        + getModifiableShowProposals() : List<ShowProposal>
+        + getActiveFigures() : List<Figure>
+        + getDroneModelsFromProposal(ShowProposal) : List<DroneModel>
+        + addFigureToProposal(Long, Long, Map<Long, Long>) : ShowProposal
+    }
+}
+
+package "Domain" <<Rectangle>> {
+    class ShowProposal <<Domain>> <<AggregateRoot>> {
+        - id : Long
+        - originatingShowRequest : ShowRequest
+        - totalNumberOfDrones : int
+        - configuredFigures : List<ShowProposalFigure>
+        - proposedDroneModels : List<ProposedDroneConfiguration>
+        - status : ProposalStatus
+        + addConfiguredFigure(Figure, Map<DroneType, DroneModel>)
+        + getStatus() : ProposalStatus
+        + getProposedDroneModels() : List<ProposedDroneConfiguration>
+        + getFigures() : List<Figure>
+        + identity() : Long
+    }
+
+    class Figure <<Domain>> <<AggregateRoot>> {
+        - figureId : Long
+        - description : String
+        - status : FigureStatus
+        - requiredDroneTypes : Set<DroneType>
+        + isActive() : boolean
+        + getRequiredDroneTypes() : Set<DroneType>
+        + identity() : Long
+    }
+
+    class DroneModel <<Domain>> <<AggregateRoot>> {
+        - id : Long
+        - modelName : String
+        + identity() : Long
+        + toDTO() : DroneModelDTO
+    }
+
+    class DroneType <<Domain>> <<AggregateRoot>> {
+        - id : Long
+        - name : String
+        + identity() : Long
+        + getName() : String
+    }
+
+    class ShowProposalFigure <<Domain>> <<Entity>> {
+        - id : Long
+        - proposal : ShowProposal
+        - figure : Figure
+        - positionInShow : int
+        - droneAssignments : List<DroneAssignment>
+        + new(ShowProposal, Figure, int, Map<DroneType, DroneModel>)
+    }
+
+    class DroneAssignment <<Domain>> <<Entity>> {
+        - id : Long
+        - figureDroneType : DroneType
+        - assignedShowDroneModel : DroneModel
+        - showProposalFigure : ShowProposalFigure
+        + new(DroneType, DroneModel, ShowProposalFigure)
+    }
+
+    class ProposedDroneConfiguration <<Domain>> <<Entity>> {
+        - droneModel : DroneModel
+        - quantity : int
+        + getDroneModel() : DroneModel
+    }
+
+    enum ProposalStatus {
+        DRAFT
+        SENT_TO_CUSTOMER
+        ACCEPTED
+        REJECTED
+    }
+
+    enum FigureStatus {
+        DRAFT
+        ACTIVE
+        DECOMMISSIONED
+    }
+}
+
+package "Repository" <<Rectangle>> {
+    interface ShowProposalRepository <<Repository>> {
+        + findAll() : Iterable<ShowProposal>
+        + ofIdentity(Long) : Optional<ShowProposal>
+        + save(ShowProposal) : ShowProposal
+    }
+
+    interface FigureRepository <<Repository>> {
+        + findActiveFigures() : List<Figure>
+        + ofIdentity(Long) : Optional<Figure>
+    }
+
+    interface DroneModelRepository <<Repository>> {
+        + ofIdentity(Long) : Optional<DroneModel>
+    }
+}
+
+
+AddFigureToShowProposalAction ..> AddFigureToShowProposalUI : uses
+AddFigureToShowProposalUI ..> AddFigureToShowProposalController : uses
+
+AddFigureToShowProposalController ..> ShowProposalRepository : uses
+AddFigureToShowProposalController ..> FigureRepository : uses
+AddFigureToShowProposalController ..> DroneModelRepository : uses
+
+AddFigureToShowProposalController ..> ShowProposal
+AddFigureToShowProposalController ..> Figure
+AddFigureToShowProposalController ..> DroneModel
+AddFigureToShowProposalController ..> DroneType
+
+ShowProposal "1" *-- "0..*" ShowProposalFigure : has
+ShowProposal "1" *-- "0..*" ProposedDroneConfiguration : proposes
+ShowProposal o-- ProposalStatus
+
+ShowProposalFigure "1" *-- "1..*" DroneAssignment : assigns
+ShowProposalFigure "1" -- "1" Figure : represents
+ShowProposalFigure "1" -- "1" ShowProposal
+
+DroneAssignment "1" -- "1" DroneType : requires type
+DroneAssignment "1" -- "1" DroneModel : assigns model
+
+Figure "1" *-- "0..*" DroneType : requires
+Figure o-- FigureStatus
+ProposedDroneConfiguration "1" -- "1" DroneModel : uses model
+
+' Dependencies from other contexts/US, shown for completeness
+Figure "1" -- "1" com.shodrone.figureManagement.domain.FigureCategory : has category
+ShowProposal "1" -- "1" com.shodrone.ShowRequestMangement.domain.ShowRequest : originates from
+
+@enduml

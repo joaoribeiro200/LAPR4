@@ -1,0 +1,29 @@
+@startuml US311 - Domain Model
+
+package "ShowProposal Management" {
+  class ShowProposal {
+  }
+
+  class ProposedDroneConfiguration {
+  }
+
+  class DroneModel {
+  }
+
+  class Drone {
+  }
+
+  enum DroneStatus {
+    AVAILABLE
+    IN_USE
+    MAINTENANCE
+    RETIRED
+  }
+}
+
+ShowProposal "1" *-- "many" ProposedDroneConfiguration : contains
+ProposedDroneConfiguration "many" -- "1" DroneModel : references
+DroneModel "1" *-- "many" Drone : has
+Drone "1" -- "1" DroneStatus : has
+
+@enduml 

@@ -1,0 +1,95 @@
+@startuml us317-class-diagram
+
+!define ENTITY class
+!define CONTROLLER class
+!define UI class
+!define REPOSITORY interface
+!define ENUM enum
+
+    UI AcceptProposalAsCRMUI {
+        - controller : AcceptProposalAsCRMController
+        + doShow() : boolean
+        - handleFinalizeAcceptedProposals() : boolean
+        - handleRespondToRejectedProposals() : boolean
+        - selectProposal(proposals : List<ShowProposal>, promptMessage : String) : ShowProposal
+        - cancel(operationName : String) : boolean
+        + headline() : String
+    }
+
+    CONTROLLER AcceptProposalAsCRMController {
+        - proposalRepo : ShowProposalRepository
+        - authz : AuthorizationService
+        + listCustomerAcceptedProposals() : List<ShowProposal>
+        + listCustomerRejectedProposals() : List<ShowProposal>
+        + acceptProposal(proposal : ShowProposal) : ShowProposal
+        + respondAndResendProposal(proposal : ShowProposal, crmResponse : String) : ShowProposal
+        + scheduleProposal(proposal : ShowProposal) : void
+    }
+
+    ENTITY ShowProposal {
+        - id : Long
+        - originatingShowRequest : ShowRequest
+        - totalNumberOfDrones : int
+        - estimatedCostPerDrone : double
+        - simulationVideoLink : String
+        - status : ProposalStatus
+        - feedback : String
+        - crmResponse : String
+        - customerAcceptanceEmailReference : String
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+        + markAsAccepted() : void
+        + markAsAcceptedByCustomer(feedbackText : String, emailRef : String) : void
+        + respondAndResendToCustomer(crmResponseText : String) : void
+        + getStatus() : ProposalStatus
+        + getFeedback() : String
+        + getCrmResponse() : String
+        + getCustomerAcceptanceEmailReference() : String
+        + getOriginatingShowRequest() : ShowRequest
+    }
+
+    ENTITY ShowRequest {
+        - id : Long
+        - proposal : String
+        - location : String
+        - date : String
+        - time : String
+        - status : String
+        + identity() : Long
+        + getProposal() : String
+        + getLocation() : String
+    }
+
+    ENUM ProposalStatus {
+        DRAFT
+        SENT_TO_CUSTOMER
+        ACCEPTED_BY_CUSTOMER
+        REJECTED_BY_CUSTOMER
+        ACCEPTED
+        SCHEDULED
+        COMPLETED
+    }
+
+    REPOSITORY ShowProposalRepository {
+        + findByStatus(status : ProposalStatus) : Iterable<ShowProposal>
+        + save(proposal : ShowProposal) : ShowProposal
+        + findById(id : Long) : Optional<ShowProposal>
+        + findAll() : Iterable<ShowProposal>
+    }
+
+    class AcceptProposalAsCRMAction {
+                    +execute(): boolean
+               }
+
+' Relationships
+AcceptProposalAsCRMAction --> AcceptProposalAsCRMUI
+AcceptProposalAsCRMUI --> AcceptProposalAsCRMController : uses
+AcceptProposalAsCRMController --> ShowProposalRepository : uses
+AcceptProposalAsCRMController --> ShodroneRoles : validates
+
+ShowProposal --> ProposalStatus : has
+ShowProposal --> ShowRequest : originates from
+
+AcceptProposalAsCRMUI --> ShowProposal : displays
+
+@enduml

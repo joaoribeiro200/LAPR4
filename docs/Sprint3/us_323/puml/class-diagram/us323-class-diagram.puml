@@ -1,0 +1,77 @@
+@startuml
+
+skinparam linetype ortho
+
+package "Presentation Layer" {
+  class EditMaintenanceTypeUI {
+    - editController: EditMaintenanceTypeController
+    - listController: ListMaintenanceTypeController
+    --
+    + doShow(): boolean
+    + headline(): String
+  }
+
+  class EditMaintenanceTypeAction {
+    + execute(): boolean
+  }
+}
+
+package "Application Layer" {
+  class EditMaintenanceTypeController {
+    - service: EditMaintenanceTypeService
+    --
+    + canEditMaintenanceType(maintenanceTypeId: Long): boolean
+    + editMaintenanceType(maintenanceTypeId: Long, newName: String, newDescription: String, newResetsUsageTime: Boolean): MaintenanceTypeDTO
+    + deleteMaintenanceType(maintenanceTypeId: Long): void
+  }
+
+  class EditMaintenanceTypeService {
+    - authz: AuthorizationService
+    - maintenanceTypeRepository: MaintenanceTypeRepository
+    - droneRepository: DroneRepository
+    --
+    + canEditMaintenanceType(maintenanceTypeId: Long): boolean
+    + editMaintenanceType(maintenanceTypeId: Long, newName: String, newDescription: String, newResetsUsageTime: Boolean): MaintenanceType
+    + deleteMaintenanceType(maintenanceTypeId: Long): void
+  }
+}
+
+package "Domain Layer" {
+  class MaintenanceType {
+    - id: Long
+    - name: String
+    - description: String
+    - resetsUsageTime: Boolean
+    --
+    + changeName(name: String): void
+    + changeDescription(description: String): void
+    + changeResetsUsageTime(resetsUsageTime: Boolean): void
+    + toDTO(): MaintenanceTypeDTO
+  }
+
+  class MaintenanceTypeDTO {
+    + id: Long
+    + name: String
+    + description: String
+    + resetsUsageTime: Boolean
+  }
+}
+
+package "Persistence Layer" {
+  interface MaintenanceTypeRepository {
+    + findById(id: String): Optional<MaintenanceType>
+    + save(maintenanceType: MaintenanceType): MaintenanceType
+    + delete(maintenanceType: MaintenanceType): void
+  }
+}
+
+EditMaintenanceTypeAction --> EditMaintenanceTypeUI
+EditMaintenanceTypeUI --> EditMaintenanceTypeController
+EditMaintenanceTypeUI --> ListMaintenanceTypeController
+EditMaintenanceTypeController --> EditMaintenanceTypeService
+EditMaintenanceTypeService --> MaintenanceTypeRepository
+EditMaintenanceTypeService --> AuthorizationService
+EditMaintenanceTypeService --> DroneRepository
+MaintenanceType ..> MaintenanceTypeDTO : creates
+
+@enduml 

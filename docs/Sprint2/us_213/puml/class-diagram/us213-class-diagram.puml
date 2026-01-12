@@ -1,0 +1,28 @@
+@startuml
+class ListUsersUI {
+  - theController: ListUsersController
+  + headline(): String
+  + elements(): Iterable<SystemUser>
+  + elementPrinter(): Visitor<SystemUser>
+}
+
+class ListUsersController {
+  - authz: AuthorizationService
+  - userSvc: UserManagementService
+  + allUsers(): Iterable<SystemUser>
+  + find(Username): Optional<SystemUser>
+}
+
+class AuthorizationService
+class UserManagementService
+class SystemUser
+class Visitor
+class SystemUserPrinter
+
+ListUsersUI --> ListUsersController
+ListUsersUI --> Visitor : elementPrinter
+Visitor <|-- SystemUserPrinter
+ListUsersController --> AuthorizationService
+ListUsersController --> UserManagementService
+ListUsersController --> SystemUser
+@enduml

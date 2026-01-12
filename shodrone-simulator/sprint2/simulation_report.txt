@@ -1,0 +1,12 @@
+--- Simulation Report ---
+Total Drones: 2
+Drone Execution Statuses:
+  Drone 0: Terminated by simulation control.
+  Drone 1: Terminated by simulation control.
+
+Total Collisions Occurred: 1
+Collision Details (first 1 logged):
+  Collision at T=1.00 between Drone 0 (at 20.0,20.0,5.0) and Drone 1
+
+Figure Validation: FAILED
+Reason: Number of collisions (1) exceeded allowed threshold (0).

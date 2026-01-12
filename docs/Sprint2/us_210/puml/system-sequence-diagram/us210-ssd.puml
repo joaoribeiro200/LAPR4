@@ -1,0 +1,24 @@
+@startuml SSD_RegisterUser
+
+actor Admin
+participant "RegisterUserUI" as UI
+participant "UserManagementService" as Service
+participant "ShodronePasswordPolicy" as Policy
+participant "PasswordEncoder" as Encoder
+participant "SystemUserBuilder" as Builder
+participant "SystemUser" as User
+participant "UserRepository" as Repo
+
+Admin -> UI : Fill registration form
+UI -> Service : registerNewUser(username, password, name, email, roles)
+
+Service -> Policy : isSatisfiedBy(password)
+Service -> Encoder : encode(password)
+Service -> Builder : with(...), withPassword(...), withRoles(...)
+Builder -> User : build()
+Service -> Repo : save(SystemUser)
+Repo --> Service : saved user
+
+Service --> UI : return success
+
+@enduml

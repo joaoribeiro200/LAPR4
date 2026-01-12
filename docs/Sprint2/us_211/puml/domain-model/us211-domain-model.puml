@@ -1,0 +1,21 @@
+@startuml
+package "Domain" {
+  class SystemUser {
+    - username: String
+    - password: Password
+    - email: String
+    - name: String
+    - roles: Set<Role>
+  }
+
+  class Role {
+    - name: String
+  }
+
+  class ShodroneRoles {
+    +nonUserValues(): Role[]
+  }
+
+  SystemUser --> Role : has >
+}
+@enduml

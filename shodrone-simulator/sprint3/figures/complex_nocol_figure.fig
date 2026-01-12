@@ -1,0 +1,11 @@
+NUM_DRONES: 10
+DRONE_0_SCRIPT: scripts/drone_nocol_0.dms
+DRONE_1_SCRIPT: scripts/drone_nocol_1.dms
+DRONE_2_SCRIPT: scripts/drone_nocol_2.dms
+DRONE_3_SCRIPT: scripts/drone_nocol_3.dms
+DRONE_4_SCRIPT: scripts/drone_nocol_4.dms
+DRONE_5_SCRIPT: scripts/drone_nocol_5.dms
+DRONE_6_SCRIPT: scripts/drone_nocol_6.dms
+DRONE_7_SCRIPT: scripts/drone_nocol_7.dms
+DRONE_8_SCRIPT: scripts/drone_nocol_8.dms
+DRONE_9_SCRIPT: scripts/drone_nocol_9.dms

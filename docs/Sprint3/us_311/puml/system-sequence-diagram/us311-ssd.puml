@@ -1,0 +1,44 @@
+@startuml
+title US311 - Add Drones to Proposal - Sequence Diagram
+
+actor "CRM Collaborator" as User
+participant "<<UI>>\nAddDronesToProposalUI" as UI
+participant "<<Application>>\nAddDronesToProposalController" as Controller
+participant "<<Repository>>\nShowProposalRepository" as Repo
+participant "<<Domain>>\nShowProposal" as Domain
+participant "<<Domain>>\nDroneModel" as DroneModel
+
+User -> UI: execute()
+activate UI
+
+UI -> Controller: addDronesToProposal(proposalId,\ndroneModelId,\nquantity)
+activate Controller
+Controller -> Controller: ensureAuthenticatedUserHasAnyOf(CRM_COLLABORATOR)
+Controller -> Repo: findById(proposalId)
+activate Repo
+Repo --> Controller: showProposal
+deactivate Repo
+Controller -> DroneModel: findById(droneModelId)
+activate DroneModel
+DroneModel --> Controller: droneModel
+deactivate DroneModel
+Controller -> Domain: addProposedDroneModel(droneModel, quantity)
+activate Domain
+Domain -> Domain: validateQuantity(quantity)
+Domain -> Domain: updateTotalNumberOfDrones()
+Domain --> Controller: updatedShowProposal
+deactivate Domain
+Controller -> Repo: save(showProposal)
+activate Repo
+Repo --> Controller: persistedShowProposal
+deactivate Repo
+Controller --> UI: showProposal updated
+deactivate Controller
+
+alt invalid quantity or insufficient inventory
+    UI --> User: displayError("Invalid quantity or insufficient inventory")
+else success
+    UI --> User: displaySuccess("Drones added to proposal successfully.")
+end
+deactivate UI
+@enduml 

@@ -1,0 +1,16 @@
+========== Final Simulation Report ==========
+Simulation Completed at Step: 2 of 4
+Total Drones: 2
+Active Drones at End: 0
+
+--- Drone Execution Statuses ---
+Drone 0: COLLIDED (PID: 1310, Final Pos: 20.00,20.00,5.00)
+Drone 1: COLLIDED (PID: 1311, Final Pos: 20.00,20.00,5.00)
+
+--- Collision Events ---
+Total Collision Pairs Detected: 1
+
+--- Final Validation Result ---
+Result: FAIL
+Simulation failed due to 1 collision event(s).
+================================================

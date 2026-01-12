@@ -1,0 +1,69 @@
+@startuml
+
+skinparam linetype ortho
+
+actor "Drone Tech" as user
+participant "EditMaintenanceTypeUI" as ui
+participant "EditMaintenanceTypeController" as controller
+participant "EditMaintenanceTypeService" as service
+participant "MaintenanceTypeRepository" as repo
+participant "DroneRepository" as droneRepo
+
+user -> ui: Select edit maintenance type
+activate ui
+
+ui -> controller: listMaintenanceTypes()
+activate controller
+controller -> service: allMaintenanceTypes()
+activate service
+service -> repo: findAll()
+activate repo
+repo --> service: List<MaintenanceType>
+deactivate repo
+service --> controller: List<MaintenanceTypeDTO>
+deactivate service
+controller --> ui: List<MaintenanceTypeDTO>
+deactivate controller
+
+ui -> user: Display maintenance types
+user -> ui: Select maintenance type to edit
+ui -> controller: canEditMaintenanceType(maintenanceTypeId)
+activate controller
+controller -> service: canEditMaintenanceType(maintenanceTypeId)
+activate service
+service -> droneRepo: findAll()
+activate droneRepo
+droneRepo --> service: List<Drone>
+deactivate droneRepo
+service --> controller: boolean
+deactivate service
+controller --> ui: boolean
+deactivate controller
+
+alt can be edited
+    ui -> user: Display edit options
+    user -> ui: Enter new values
+    ui -> controller: editMaintenanceType(maintenanceTypeId, newName, newDescription, newResetsUsageTime)
+    activate controller
+    controller -> service: editMaintenanceType(maintenanceTypeId, newName, newDescription, newResetsUsageTime)
+    activate service
+    service -> repo: findById(maintenanceTypeId)
+    activate repo
+    repo --> service: MaintenanceType
+    deactivate repo
+    service -> repo: save(maintenanceType)
+    activate repo
+    repo --> service: MaintenanceType
+    deactivate repo
+    service --> controller: MaintenanceTypeDTO
+    deactivate service
+    controller --> ui: MaintenanceTypeDTO
+    deactivate controller
+    ui -> user: Display success message
+else cannot be edited
+    ui -> user: Display error message
+end
+
+deactivate ui
+
+@enduml 

@@ -1,0 +1,104 @@
+@startuml us327-class-diagram
+
+!define ENTITY class
+!define CONTROLLER class
+!define UI class
+!define DTO class
+!define ENUM enum
+
+    UI RecordDroneUsageUI {
+        - controller : RecordDroneUsageController
+        + doShow() : boolean
+        - registerUsage() : void
+        - listUsageLogs() : void
+        - displayActiveDronesAndCheckIfEmpty() : boolean
+        - printUsageResult(result : UsageLogDTO, serialNumber : String) : void
+        - promptNonEmptyWithExit(message : String) : String
+        - cancel() : void
+    }
+
+    class RecordDroneUsageAction {
+            +execute(): boolean
+       }
+
+    CONTROLLER RecordDroneUsageController {
+        - droneRepository : DroneRepository
+        - authz : AuthorizationService
+        + recordDroneUsage(serialNumber : String, minutesUsed : int, description : String) : UsageLogDTO
+        + listAllActiveDrones() : Iterable<Drone>
+        + findBySerialNumber(serialNumber : String) : Optional<Drone>
+        + getUsageLogsForDrone(serialNumber : String) : Iterable<UsageLog>
+    }
+
+    ENTITY Drone {
+        - id : Long
+        - serialNumber : SerialNumber
+        - model : DroneModel
+        - status : DroneStatus
+        - currentUsageTime : int
+        - usageLogs : List<UsageLog>
+        + recordUsage(minutesUsed : int, description : String) : UsageLog
+        + recordUsage(minutesUsed : int, description : String, recordedAt : LocalDateTime) : UsageLog
+        + getUsageLogs() : List<UsageLog>
+        + currentUsageTime() : int
+        + activate() : void
+        + deactivate() : void
+        + setToMaintenance() : void
+    }
+
+    ENTITY UsageLog {
+        - id : Long
+        - sessionUsageTimeMinutes : int
+        - recordedAt : LocalDateTime
+        - description : String
+        - drone : Drone
+        + sessionUsageTimeMinutes() : int
+        + recordedAt() : LocalDateTime
+        + description() : String
+        + drone() : Drone
+        + toDTO() : UsageLogDTO
+    }
+
+    ENUM DroneStatus {
+        ACTIVATED
+        DEACTIVATED
+        MAINTENANCE
+        NEEDS_MAINTENANCE
+    }
+
+    ENTITY DroneModel {
+        - maintenanceThreshold : int
+        + getMaintenanceThreshold() : int
+    }
+
+    interface DroneRepository {
+        + save(drone : Drone) : Drone
+        + findBySerialNumber(serialNumber : String) : Optional<Drone>
+        + findAll() : Iterable<Drone>
+    }
+
+    DTO UsageLogDTO {
+        + logId : Long
+        + droneId : Long
+        + recordedAt : LocalDateTime
+        + minutesUsed : int
+        + description : String
+    }
+
+' Relationships
+RecordDroneUsageAction --> RecordDroneUsageUI
+RecordDroneUsageUI --> RecordDroneUsageController : uses
+RecordDroneUsageController --> DroneRepository : uses
+RecordDroneUsageController --> Drone : manages
+RecordDroneUsageController --> UsageLogDTO : creates
+
+Drone --> DroneStatus : has
+Drone --> DroneModel : has
+Drone --> UsageLog : contains
+
+UsageLog --> Drone : belongs to
+UsageLog --> UsageLogDTO : converts to
+
+RecordDroneUsageUI --> UsageLogDTO : displays
+
+@enduml

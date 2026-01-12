@@ -1,0 +1,101 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "CRM Collaborator" as User
+participant ":DisableCustomerRepresentativeUI" as UI
+participant ":DisableCustomerRepresentativeAction" as Action
+participant "controller:DisableCustomerRepresentativeController" as CTRL
+participant "repRepo:CustomerRepresentativeRepository" as REP_REPO
+participant "factory:PersistenceContext" as FACTORY
+participant "representative:CustomerRepresentative" as REP_ENTITY
+participant "dto:CustomerRepresentativeDTO" as REP_DTO
+participant "authz:AuthorizationService" as AUTHZ
+participant "roles:ShodroneRoles" as ROLES
+
+activate User
+Action -> UI : executes >
+
+User -> UI : Selects "Disable Customer Representative"
+activate UI
+
+UI -> CTRL : listAllActiveRepresentatives()
+activate CTRL
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(...)
+activate AUTHZ
+AUTHZ --> CTRL
+deactivate AUTHZ
+
+CTRL -> FACTORY : repositories().customerRepresentative()
+activate FACTORY
+FACTORY --> CTRL : repRepo
+deactivate FACTORY
+CTRL -> REP_REPO : findAllActive()
+activate REP_REPO
+REP_REPO --> CTRL : activeRepsList
+deactivate REP_REPO
+
+loop for each rep_entity in activeRepsList
+    CTRL -> REP_ENTITY : toDTO()
+    activate REP_ENTITY
+    REP_ENTITY --> CTRL : repDto
+    deactivate REP_ENTITY
+end
+CTRL --> UI : Iterable<CustomerRepresentativeDTO>
+deactivate CTRL
+
+UI --> User : Displays list of active Customer Representatives (ID, Name, Email, Status)
+
+User -> UI : Enters ID of the representative to disable
+UI -> CTRL : disableRepresentative(representativeId)
+activate CTRL
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(ROLES.CRM_COLLABORATOR)
+activate AUTHZ
+AUTHZ --> CTRL
+deactivate AUTHZ
+
+CTRL -> REP_REPO : findById(representativeId)
+activate REP_REPO
+REP_REPO --> CTRL : repOpt
+deactivate REP_REPO
+
+alt Representative not found (repOpt is empty)
+    CTRL --> UI : throws IllegalArgumentException("Customer Representative with ID ... not found.")
+    deactivate CTRL
+    UI --> User : Error: "Customer Representative with ID ... not found."
+else Representative found (rep = repOpt.get())
+    CTRL -> REP_ENTITY : status()
+    activate REP_ENTITY
+    REP_ENTITY --> CTRL : currentStatus
+    deactivate REP_ENTITY
+
+    alt Representative is already DISABLED (currentStatus == RepresentativeStatus.DISABLED)
+        CTRL --> UI : throws IllegalStateException("Customer Representative ... is already disabled.")
+        deactivate CTRL
+        UI --> User : Error: "Customer Representative ... is already disabled."
+    else Representative is ACTIVE
+        CTRL -> REP_ENTITY : disable()
+        activate REP_ENTITY
+        REP_ENTITY --> CTRL
+        deactivate REP_ENTITY
+
+        CTRL -> REP_REPO : save(rep)
+        activate REP_REPO
+        REP_REPO --> CTRL : savedRepresentative
+        deactivate REP_REPO
+
+        CTRL -> REP_ENTITY : toDTO()
+        activate REP_ENTITY
+        REP_ENTITY --> CTRL : disabledRepDto (CustomerRepresentativeDTO)
+        deactivate REP_ENTITY
+
+        CTRL --> UI : disabledRepDto
+        deactivate CTRL
+        UI --> User : Success: "Customer representative disabled successfully!" + Details
+    end
+end
+deactivate UI
+deactivate User
+
+@enduml

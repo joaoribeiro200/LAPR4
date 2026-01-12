@@ -1,0 +1,33 @@
+@startuml
+title US310 - Create Show Proposal - Sequence Diagram
+
+actor "CRM Collaborator" as User
+participant "<<UI>>\nCreateShowProposalUI" as UI
+participant "<<Application>>\nCreateShowProposalController" as Controller
+participant "<<Repository>>\nShowProposalRepository" as Repo
+participant "<<Domain>>\nShowProposal" as Domain
+
+User -> UI: execute()
+activate UI
+
+UI -> Controller: createShowProposal(showRequestId,\ntotalNumberOfDrones,\ntemplateId)
+activate Controller
+Controller -> Controller: ensureAuthenticatedUserHasAnyOf(CRM_COLLABORATOR)
+Controller -> Domain: new ShowProposal(showRequest, totalNumberOfDrones, template)
+activate Domain
+Domain -> Controller: ShowProposal Object
+deactivate Domain
+Controller -> Repo: save(showProposal)
+activate Repo
+Repo --> Controller: persistedShowProposal
+deactivate Repo
+Controller --> UI: showProposal created
+deactivate Controller
+
+alt invalid input or template not found
+    UI --> User: displayError("Invalid input or template not found")
+else success
+    UI --> User: displaySuccess("Show Proposal created successfully.")
+end
+deactivate UI
+@enduml

@@ -1,0 +1,108 @@
+@startuml us326-sequence-diagram
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam handwritten false
+skinparam monochrome false
+skinparam shadowing false
+
+actor "Drone Tech" as DT
+participant "AddMaintenanceRecordToDroneUI" as UI
+participant "AddMaintenanceRecordController" as Controller
+participant "DroneRepository" as DroneRepo
+participant "MaintenanceTypeRepository" as MTRepo
+participant "Drone" as D
+participant "RecordMaintenance" as RM
+participant "SystemUser" as SU
+
+DT -> UI: Start maintenance recording
+activate UI
+
+UI -> Controller: listAllDrones()
+activate Controller
+Controller -> DroneRepo: findAll()
+activate DroneRepo
+DroneRepo --> Controller: drones
+deactivate DroneRepo
+Controller --> UI: drones
+deactivate Controller
+UI --> DT: Display available drones
+
+DT -> UI: Select drone (serial number)
+
+UI -> Controller: listAllMaintenanceTypes()
+activate Controller
+Controller -> MTRepo: findAll()
+activate MTRepo
+MTRepo --> Controller: maintenance types
+deactivate MTRepo
+Controller --> UI: maintenance types
+deactivate Controller
+UI --> DT: Display available maintenance types
+
+DT -> UI: Select maintenance type and enter description
+UI -> Controller: addRecordToDrone(serialNumber, typeId, description)
+activate Controller
+
+note right of Controller: Validate user authorization\n(DRONE_TECH or POWER_USER)
+
+Controller -> SU: Get authenticated user
+activate SU
+SU --> Controller: authenticated user
+deactivate SU
+
+Controller -> DroneRepo: findBySerialNumber(serialNumber)
+activate DroneRepo
+DroneRepo --> Controller: Optional<Drone>
+deactivate DroneRepo
+
+alt drone not found
+    Controller --> UI: IllegalArgumentException("Drone not found")
+    UI --> DT: Error message
+else drone found
+    Controller -> MTRepo: findById(typeId)
+    activate MTRepo
+    MTRepo --> Controller: Optional<MaintenanceType>
+    deactivate MTRepo
+    
+    alt maintenance type not found
+        Controller --> UI: IllegalArgumentException("Maintenance Type not found")
+        UI --> DT: Error message
+    else maintenance type found
+        Controller -> D: recordMaintenance(typeId, description, user)
+        activate D
+        D -> RM: new RecordMaintenance(drone, currentUsageTime, description, user, maintenanceTypeId)
+        activate RM
+        RM --> D: maintenance record
+        deactivate RM
+        D -> D: add to recordHistory
+        D --> Controller: maintenance record
+        deactivate D
+        
+        alt maintenance type resets usage time
+            Controller -> D: resetCurrentUsageTime()
+            activate D
+            D -> D: set currentUsageTime = 0
+            deactivate D
+            
+            alt drone status is NEEDS_MAINTENANCE
+                Controller -> D: activate()
+                activate D
+                D -> D: set status = ACTIVE
+                deactivate D
+            end
+        end
+        
+        Controller -> DroneRepo: save(drone)
+        activate DroneRepo
+        DroneRepo --> Controller: saved drone
+        deactivate DroneRepo
+        
+        Controller -> Controller: create RecordMaintenanceDTO
+        Controller --> UI: RecordMaintenanceDTO
+    end
+end
+
+deactivate Controller
+UI --> DT: Display success message with record details
+deactivate UI
+@enduml

@@ -1,0 +1,65 @@
+@startuml
+skinparam monochrome true
+skinparam classAttributeIconSize 0
+
+class RegisterDroneModelUI {
+  - RegisterDroneModelController controller
+  + boolean show()
+  - String askModelName()
+  - List<WindToleranceSegmentDTO> askToleranceProfile()
+}
+
+class DroneModelController {
+  - DroneModelService service
+  + DroneModelDTO createDroneModel(DroneModelDTO dto)
+}
+
+class DroneModelDTO {
+  - String id
+  - String name
+  - List<WindToleranceSegmentDTO> profile
+  + String getName()
+  + List<WindToleranceSegmentDTO> getProfile()
+}
+
+class WindToleranceSegmentDTO {
+  - double minSpeed
+  - Double maxSpeed
+  - double tolerance
+  - boolean safeToFly
+  + double getMinSpeed()
+  + Double getMaxSpeed()
+  + double getTolerance()
+  + boolean isSafeToFly()
+}
+
+class DroneModel {
+  - String id
+  - String name
+  - List<WindToleranceSegment> toleranceProfile
+  + DroneModel(String name, List<WindToleranceSegment> profile)
+  + void validateSegments()
+  + DroneModelDTO toDto()
+}
+
+class WindToleranceSegment {
+  - double minSpeed
+  - Double maxSpeed
+  - double positionTolerance
+  - boolean safeToFly
+  + WindToleranceSegment(double min, Double max, double tol, boolean safe)
+}
+
+interface DroneModelRepository {
+  + boolean existsByNameIgnoreCase(String name)
+  + DroneModel save(DroneModel model)
+}
+
+RegisterDroneModelUI --> DroneModelController : uses
+DroneModelController --> DroneModelRepository : uses
+DroneModel --> DroneModelDTO : toDto
+DroneModelRepository ..> DroneModel : persists
+DroneModel --> WindToleranceSegment : has
+WindToleranceSegmentDTO ..> WindToleranceSegment : maps to
+
+@enduml

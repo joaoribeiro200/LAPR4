@@ -1,0 +1,27 @@
+@startuml
+title US243 - List Drones in Inventory (Strict US Interpretation) - System Sequence Diagram
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Drone Tech" as User
+participant System
+
+activate User
+User -> System: requests to list active drones of a specific model
+activate System
+
+System --> User: requests model name
+User -> System: provides model name (e.g., "ModelY")
+
+System --> System: fetches drones where modelName="ModelY" AND status="ACTIVATED"
+
+alt matching drones found
+    System --> User: displays list of drones (Serial, Model, Status)
+else no matching drones found
+    System --> User: displays "No drones found." message
+end
+
+deactivate System
+deactivate User
+@enduml

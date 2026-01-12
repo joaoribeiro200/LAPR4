@@ -1,0 +1,60 @@
+@startuml
+title US322 - List Maintenance Types - Class Diagram
+
+package "Presentation" <<Rectangle>> {
+    class ListMaintenanceTypeUI <<UI>> {
+        - theController : ListMaintenanceTypeController
+        + doShow() : boolean
+        + headline() : String
+        + listHeader() : String
+        + emptyMessage() : String
+    }
+
+    class ListMaintenanceTypeAction <<Action>> {
+        + execute() : boolean
+    }
+}
+
+package "Application" <<Rectangle>> {
+    class ListMaintenanceTypeController <<Controller>> {
+        - svc : ListMaintenanceTypeService
+        + listMaintenanceTypes() : Iterable<MaintenanceTypeDTO>
+    }
+
+    class ListMaintenanceTypeService <<Service>> {
+        - authz : AuthorizationService
+        - repository : MaintenanceTypeRepository
+        + allMaintenanceTypes() : Iterable<MaintenanceTypeDTO>
+    }
+}
+
+package "Domain" <<Rectangle>> {
+    class MaintenanceType <<AggregateRoot>> {
+        - id : Long
+        - name : String
+        - description : String
+        - resetsUsageTime : Boolean
+        + toDTO() : MaintenanceTypeDTO
+    }
+
+    class MaintenanceTypeDTO <<DTO>> {
+        + id : Long
+        + name : String
+        + description : String
+        + resetsUsageTime : Boolean
+    }
+}
+
+package "Repository" <<Rectangle>> {
+    interface MaintenanceTypeRepository <<Repository>> {
+        + findAll() : Iterable<MaintenanceType>
+    }
+}
+
+ListMaintenanceTypeUI ..> ListMaintenanceTypeController : uses
+ListMaintenanceTypeAction ..> ListMaintenanceTypeUI : calls
+ListMaintenanceTypeController ..> ListMaintenanceTypeService : uses
+ListMaintenanceTypeService ..> MaintenanceTypeRepository : uses
+MaintenanceType ..> MaintenanceTypeDTO : converts to
+
+@enduml 

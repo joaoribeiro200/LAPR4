@@ -1,0 +1,23 @@
+@startuml
+title US242 - Remove Drone from Inventory - System Sequence Diagram
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Drone Tech" as User
+participant System
+
+activate User
+User -> System: requests to remove drone
+activate System
+
+System --> User: presents list of available drones
+User -> System: selects drone (e.g., by Serial Number "SN123")
+
+
+System --> System: validates drone "SN123" exists
+System --> System: removes drone "SN123" from active inventory
+
+deactivate System
+deactivate User
+@enduml

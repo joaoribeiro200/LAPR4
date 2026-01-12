@@ -1,0 +1,92 @@
+@startuml
+skinparam monochrome true
+skinparam classAttributeIconSize 0
+hide empty members
+
+class ListCustomerRepresentativesUI {
+  - ListCustomerRepresentativesController controller
+  + boolean show()
+}
+
+class ListCustomerRepresentativesAction {
+  + boolean execute()
+}
+
+class ListCustomerRepresentativesController {
+  - AuthorizationService authz
+  - CustomerRepository customerRepo
+  + List<CustomerRepresentativeDTO> listActiveRepresentativesByVat(String vatStr)
+  + Iterable<Customer> allCustomers()
+}
+
+class CustomerRepresentativeDTO {
+  - Long id
+  - String name
+  - String email
+  - String phoneNumber
+  - String position
+  + Long id()
+  + String name()
+  + String email()
+}
+
+class Customer {
+  - VATNumber vatNumber
+  - String name
+  - Set<CustomerRepresentative> representatives
+  + VATNumber vatNumber()
+  + String name()
+  + Collection<CustomerRepresentative> findRepresentativesByStatus(RepresentativeStatus status)
+}
+
+class CustomerRepresentative {
+  - Long id
+  - String name
+  - Email email
+  - PhoneNumber phoneNumber
+  - String position
+  - RepresentativeStatus status
+  - Customer customer
+  - SystemUser systemUser
+  + CustomerRepresentative(SystemUser user, String name, Email email, ...)
+  + CustomerRepresentativeDTO toDTO()
+  + void assignToCustomer(Customer customer)
+}
+
+interface CustomerRepository {
+  + Optional<Customer> ofIdentity(VATNumber id)
+  + Iterable<Customer> findAll()
+}
+
+class VATNumber {
+  - String number
+  + VATNumber(String number)
+}
+
+enum RepresentativeStatus {
+  ACTIVE
+  DISABLED
+}
+
+interface AuthorizationService
+
+
+ListCustomerRepresentativesAction --> ListCustomerRepresentativesUI : executes >
+ListCustomerRepresentativesUI --> ListCustomerRepresentativesController : uses >
+
+ListCustomerRepresentativesController --> CustomerRepository : uses >
+ListCustomerRepresentativesController --> AuthorizationService : uses >
+ListCustomerRepresentativesController --> Customer : uses >
+ListCustomerRepresentativesController --> CustomerRepresentativeDTO : creates >
+ListCustomerRepresentativesController --> VATNumber : uses >
+ListCustomerRepresentativesController --> RepresentativeStatus : uses >
+
+Customer --> VATNumber : has >
+Customer --> CustomerRepresentative : has many > ' Relação lógica para obter os representantes
+CustomerRepository --> Customer : manages >
+CustomerRepository --> VATNumber : uses >
+
+CustomerRepresentative --> CustomerRepresentativeDTO : creates >
+CustomerRepresentative --> RepresentativeStatus : has >
+
+@enduml

@@ -1,0 +1,67 @@
+name: Java CI with Maven
+
+on:
+  push:
+    branches: [ "main", "development" ]
+  pull_request:
+    branches: [ "main", "development" ]
+  schedule:
+    # Run automatically every day at 3:15 AM UTC
+    - cron: '15 3 * * *'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        java-version: [17]
+
+    steps:
+      # 1. Checkout Code
+      - name: Checkout repository code
+        uses: actions/checkout@v4
+
+      # 2. Set up JDK
+      - name: Set up JDK ${{ matrix.java-version }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ matrix.java-version }}
+          distribution: 'temurin'
+          cache: maven
+
+      # 3. Install graphviz
+      - name: Install Graphviz
+        run: sudo apt-get install -y graphviz
+
+
+      # 4. Make mvnw executable
+      - name: Make mvnw executable
+        run: chmod +x mvnw
+
+      # 5. Build with Maven
+      - name: Build with Maven
+        run: ./mvnw -B package --file pom.xml
+
+      # 6. SpotBugs
+      - name: Run SpotBugs analysis
+        run: mvn spotbugs:check
+          
+      # 7. Run static code analysis with Checkstyle
+      - name: Run Checkstyle analysis
+        run: mvn checkstyle:check --file pom.xml
+
+      # 8. Build, Run Tests, Generate Coverage, and Package
+      - name: Build, Test, Coverage & Package
+        run: mvn -B clean verify jacoco:report
+
+      # 9. Upload JaCoCo Code Coverage Report
+      - name: Upload JaCoCo coverage report
+        uses: actions/upload-artifact@v4
+        with:
+         name: jacoco-report-${{ matrix.java-version }}
+         path: target/site/jacoco
+
+      # 10. Update Dependency Graph
+      - name: Update dependency graph
+        uses: advanced-security/maven-dependency-submission-action@v4

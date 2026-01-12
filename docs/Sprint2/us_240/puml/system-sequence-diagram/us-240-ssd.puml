@@ -1,0 +1,77 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor DroneTech
+participant ":DroneModelUI" as UI
+participant ":DroneModelController" as CTRL
+participant ":DroneModelService" as SERVICE
+participant ":DroneModelRepository" as REPO
+participant ":DroneModelDTO" as DTO
+participant ":DroneModel" as ENTITY
+participant ":WindToleranceStep" as STEP
+
+activate DroneTech
+DroneTech -> UI: launches “Create Drone Model” flow
+activate UI
+
+UI -> DroneTech: request model name
+DroneTech -> UI: provides model name
+
+UI -> DroneTech: request tolerance profile
+DroneTech -> UI: provides list of WindToleranceStep data
+
+UI --> UI: validate input format
+alt input invalid
+    UI -> DroneTech: show validation error
+    deactivate UI
+else input valid
+    UI -> CTRL: createDroneModel(dto)
+    activate CTRL
+
+    CTRL -> SERVICE: createDroneModel(dto)
+    activate SERVICE
+
+    SERVICE -> REPO: findByName(name)
+    activate REPO
+    REPO --> SERVICE: Optional<DroneModel>
+    deactivate REPO
+
+    alt name already exists
+        SERVICE -> CTRL: throw DuplicateModelException
+        deactivate SERVICE
+        CTRL -> UI: show error “Name already in use”
+        deactivate CTRL
+    else name is unique
+        SERVICE -> ENTITY: new DroneModel(name, manufacturer, steps)
+        activate ENTITY
+        ENTITY --> SERVICE: instance
+        deactivate ENTITY
+
+        SERVICE -> ENTITY: validateSteps()
+        activate ENTITY
+        ENTITY --> SERVICE: valid/exception
+        deactivate ENTITY
+
+        SERVICE -> REPO: save(entity)
+        activate REPO
+        REPO --> SERVICE: persistedEntity
+        deactivate REPO
+
+        SERVICE -> DTO: toDTO(persistedEntity)
+        activate DTO
+        DTO --> SERVICE: DroneModelDTO
+        deactivate DTO
+
+        SERVICE --> CTRL: return DroneModelDTO
+        deactivate SERVICE
+
+        CTRL -> UI: return created DroneModelDTO
+        deactivate CTRL
+    end
+end
+
+UI -> DroneTech: show success with DroneModelDTO
+deactivate UI
+@enduml

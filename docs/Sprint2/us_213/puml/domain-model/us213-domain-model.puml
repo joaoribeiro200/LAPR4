@@ -1,0 +1,15 @@
+@startuml
+class SystemUser {
+  - username: String
+  - name: Name
+  - active: boolean
+  + isActive(): boolean
+}
+
+class Name {
+  + firstName(): String
+  + lastName(): String
+}
+
+SystemUser --> Name : has >
+@enduml

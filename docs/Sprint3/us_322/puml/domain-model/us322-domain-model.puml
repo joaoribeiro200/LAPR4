@@ -1,0 +1,16 @@
+@startuml
+' US322 Domain Model
+
+!theme vibrant
+hide empty members
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam Linetype ortho
+
+package "MaintenanceType Aggregate" <<Rectangle>> {
+    class MaintenanceType <<root entity>>
+}
+
+@enduml 

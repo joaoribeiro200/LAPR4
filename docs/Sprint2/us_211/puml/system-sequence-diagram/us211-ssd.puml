@@ -1,0 +1,12 @@
+@startuml
+actor Administrator
+participant AddUserUI
+participant AddUserController
+participant UserManagementService
+
+Administrator -> AddUserUI: Input user data
+AddUserUI -> AddUserController: addUser(...)
+AddUserController -> UserManagementService: registerNewUser(...)
+UserManagementService --> AddUserController: SystemUser
+AddUserController --> AddUserUI: success/failure
+@enduml

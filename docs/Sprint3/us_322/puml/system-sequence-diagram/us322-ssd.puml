@@ -1,0 +1,40 @@
+@startuml
+title US322 - List Maintenance Types - Sequence Diagram
+
+actor "Drone Tech" as User
+participant "<<UI>>\nListMaintenanceTypeUI" as UI
+participant "<<Application>>\nListMaintenanceTypeController" as Controller
+participant "<<Application>>\nListMaintenanceTypeService" as Service
+participant "<<Repository>>\nMaintenanceTypeRepository" as Repo
+participant "<<Domain>>\nMaintenanceType" as Domain
+
+User -> UI: execute()
+activate UI
+
+UI -> Controller: listMaintenanceTypes()
+activate Controller
+
+Controller -> Service: allMaintenanceTypes()
+activate Service
+Service -> Service: ensureAuthenticatedUserHasAnyOf(DroneTech, ...)
+Service -> Repo: findAll()
+activate Repo
+Repo --> Service: maintenanceTypes
+deactivate Repo
+
+loop for each MaintenanceType
+    Service -> Domain: toDTO()
+    Domain --> Service: maintenanceTypeDTO
+end
+
+Service --> Controller: maintenanceTypeDTOs
+deactivate Service
+
+Controller --> UI: maintenanceTypeDTOs
+deactivate Controller
+
+UI -> UI: format and display list
+UI --> User: display formatted list of maintenance types
+deactivate UI
+
+@enduml 

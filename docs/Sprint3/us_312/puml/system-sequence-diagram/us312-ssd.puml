@@ -1,0 +1,168 @@
+@startuml
+title US312 - Add Figure to Proposal - Sequence Diagram
+
+actor "CRM Collaborator" as User
+participant "<<UI>>\nAddFigureToShowProposalUI" as UI
+participant "<<Application>>\nAddFigureToShowProposalController" as Controller
+participant "<<Repository>>\nShowProposalRepository" as ProposalRepo
+participant "<<Repository>>\nFigureRepository" as FigureRepo
+participant "<<Repository>>\nDroneModelRepository" as DroneModelRepo
+participant "<<Domain>>\nShowProposal" as ShowProposal
+participant "<<Domain>>\nFigure" as Figure_Domain
+participant "<<Domain>>\nDroneType" as DroneType_Domain
+participant "<<Domain>>\nDroneModel" as DroneModel_Domain
+participant "<<Domain>>\nShowProposalFigure" as ShowProposalFigure_Domain
+participant "<<Domain>>\nDroneAssignment" as DroneAssignment_Domain
+
+User -> UI: execute()
+activate UI
+
+UI -> Controller: getModifiableShowProposals()
+activate Controller
+Controller -> ProposalRepo: findAll()
+activate ProposalRepo
+ProposalRepo --> Controller: proposalsList
+deactivate ProposalRepo
+Controller -> Controller: // Eager load details (proposedDroneModels, figures, etc.)
+Controller --> UI: modifiableProposals
+deactivate Controller
+UI --> User: displayModifiableProposals(modifiableProposals)
+
+User -> UI: selectsProposal(selectedProposal)
+UI -> Controller: getDroneModelsFromProposal(selectedProposal)
+activate Controller
+Controller -> ShowProposal: getProposedDroneModels()
+activate ShowProposal
+ShowProposal --> Controller: proposedDroneConfigurations
+deactivate ShowProposal
+Controller --> UI: droneModelsList
+deactivate Controller
+
+opt droneModelsList.isEmpty()
+    UI --> User: displayError("Proposal has no drone models")
+    UI --> User: // End interaction
+    deactivate UI
+end
+
+UI -> Controller: getActiveFigures()
+activate Controller
+Controller -> FigureRepo: findActiveFigures()
+activate FigureRepo
+FigureRepo --> Controller: activeFiguresList
+deactivate FigureRepo
+Controller --> UI: activeFigures
+deactivate Controller
+
+opt activeFigures.isEmpty()
+    UI --> User: displayError("No active figures available")
+    UI --> User: // End interaction
+    deactivate UI
+end
+
+UI --> User: displayActiveFigures(activeFigures)
+User -> UI: selectsFigure(selectedFigure)
+
+loop for each requiredDroneType in selectedFigure.getRequiredDroneTypes()
+    UI --> User: promptForDroneModelAssignment(requiredDroneType, droneModelsList)
+    User -> UI: selectsDroneModel(selectedDroneModel)
+    opt selectedDroneModel is null
+        UI --> User: displayError("Drone model selection cancelled")
+        UI --> User: // End interaction
+        deactivate UI
+    end
+    UI -> UI: droneTypeToModelMap.put(requiredDroneType.id, selectedDroneModel.id)
+end
+
+UI -> Controller: addFigureToProposal(selectedProposal.id, selectedFigure.id, droneTypeToModelMap)
+activate Controller
+Controller -> ProposalRepo: ofIdentity(proposalId)
+activate ProposalRepo
+ProposalRepo --> Controller: proposalOptional
+deactivate ProposalRepo
+Controller -> Controller: // Throws if proposal not found
+
+Controller -> FigureRepo: ofIdentity(figureId)
+activate FigureRepo
+FigureRepo --> Controller: figureOptional
+deactivate FigureRepo
+Controller -> Controller: // Throws if figure not found
+
+Controller -> Figure_Domain: isActive()
+activate Figure_Domain
+Figure_Domain --> Controller: isActive
+deactivate Figure_Domain
+opt !isActive
+    Controller --> UI: throws IllegalStateException("Figure not active")
+    deactivate Controller
+    UI --> User: displayError("Figure not active")
+    deactivate UI
+end
+
+Controller -> ShowProposal: getStatus()
+activate ShowProposal
+ShowProposal --> Controller: proposalStatus
+deactivate ShowProposal
+opt proposalStatus != DRAFT
+    Controller --> UI: throws IllegalStateException("Proposal not modifiable")
+    deactivate Controller
+    UI --> User: displayError("Proposal not modifiable")
+    deactivate UI
+end
+
+loop for each entry in droneAssignments (Map<Long, Long> from UI)
+    Controller -> Figure_Domain: getRequiredDroneTypes()
+    activate Figure_Domain
+    Figure_Domain --> Controller: requiredDroneTypesSet
+    deactivate Figure_Domain
+    Controller -> Controller: // Finds DroneType in requiredDroneTypesSet by entry.getKey()
+    Controller -> Controller: // Throws if DroneType ID invalid
+    Controller -> DroneModelRepo: ofIdentity(entry.getValue())
+    activate DroneModelRepo
+    DroneModelRepo --> Controller: droneModelOptional
+    deactivate DroneModelRepo
+    Controller -> Controller: // Throws if DroneModel ID invalid
+    Controller -> Controller: resolvedAssignments.put(resolvedDroneType, resolvedDroneModel)
+end
+
+Controller -> ShowProposal: addConfiguredFigure(resolvedFigure, resolvedAssignments)
+activate ShowProposal
+ShowProposal -> Figure_Domain: isActive()
+activate Figure_Domain
+Figure_Domain --> ShowProposal: isActive
+deactivate Figure_Domain
+ShowProposal -> ShowProposal: // Checks for consecutive figures
+ShowProposal -> Figure_Domain: getRequiredDroneTypes()
+activate Figure_Domain
+Figure_Domain --> ShowProposal: requiredTypes
+deactivate Figure_Domain
+ShowProposal -> ShowProposal: // Validates all required types are in resolvedAssignments
+
+ShowProposal -> ShowProposalFigure_Domain : new(this, figure, position, resolvedAssignments)
+activate ShowProposalFigure_Domain
+
+loop for each entry (type, model) in resolvedAssignments
+    create DroneAssignment_Domain
+    ShowProposalFigure_Domain -> DroneAssignment_Domain : new(type, model, self)
+    activate DroneAssignment_Domain
+    deactivate DroneAssignment_Domain
+end
+deactivate ShowProposalFigure_Domain
+
+ShowProposal -> ShowProposal: configuredFigures.add(newShowProposalFigure)
+deactivate ShowProposal
+
+Controller -> ProposalRepo: save(proposal)
+activate ProposalRepo
+ProposalRepo --> Controller: savedProposal
+deactivate ProposalRepo
+Controller --> UI: // Success or throws exception
+deactivate Controller
+
+alt successfully added
+    UI --> User: displaySuccess("Figure added successfully.")
+else failed to add
+    UI --> User: displayError(exception.getMessage())
+end
+
+deactivate UI
+@enduml

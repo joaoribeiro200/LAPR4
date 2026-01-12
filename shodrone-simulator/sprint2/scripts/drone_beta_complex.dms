@@ -1,0 +1,16 @@
+# drone_beta_complex.dms
+# Starts at (10,0,10)
+0.0;10;0;10
+# Moves to (60,0,10)
+1.0;60;0;10
+# Moves to (60,50,10), but should pass through (50,50,10) at T=2.0, colliding with Alpha
+1.5;55;25;10 # Intermediate point
+2.0;50;50;10  # Collision with Alpha
+# Moves to (10,50,10)
+3.0;10;50;10
+# Returns to (10,0,10)
+4.0;10;0;10
+# Hovers
+5.0;10;0;10
+# Lands
+6.0;10;0;0

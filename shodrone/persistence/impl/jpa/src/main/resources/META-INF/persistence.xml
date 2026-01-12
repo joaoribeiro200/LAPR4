@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence version="2.1"
+             xmlns="http://xmlns.jcp.org/xml/ns/persistence">
+    <persistence-unit name="com.ShodronePU">
+        <!-- <provider>org.eclipse.persistence.jpa.PersistenceProvider</provider> -->
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+
+        <!-- Framework -->
+        <class>eapli.framework.infrastructure.pubsub.impl.simplepersistent.model.EventRecord</class>
+        <class>eapli.framework.infrastructure.pubsub.impl.simplepersistent.model.EventConsumption</class>
+        <class>eapli.framework.infrastructure.authz.domain.model.SystemUser</class>
+        <class>eapli.framework.infrastructure.authz.domain.model.Role</class>
+        <class>eapli.framework.infrastructure.authz.domain.model.RoleSet</class>
+        <class>eapli.framework.infrastructure.authz.domain.model.RoleAssignment</class>
+        <!-- Domain -->
+        <class>com.shodrone.dronemanagement.domain.DroneModel</class>
+        <class>com.shodrone.dronemanagement.domain.Drone</class>
+        <class>com.shodrone.dronemanagement.domain.UsageLog</class>
+        <class>com.shodrone.dronemanagement.domain.RecordMaintenance</class>
+        <class>com.shodrone.dronemanagement.domain.MaintenanceType</class>
+        <class>com.shodrone.dronemanagement.domain.DroneType</class>
+        <class>com.shodrone.customermanagement.domain.Customer</class>
+        <class>com.shodrone.customermanagement.domain.CustomerRepresentative</class>
+        <class>com.shodrone.figuremanagement.domain.Figure</class>
+        <class>com.shodrone.figuremanagement.domain.FigureCategory</class>
+        <class>com.shodrone.ShowRequestMangement.domain.ShowRequest</class>
+        <class>com.shodrone.showProposalManagement.domain.ShowProposal</class>
+        <class>com.shodrone.showProposalManagement.domain.ProposalTemplate</class>
+        <class>com.shodrone.showProposalManagement.domain.ProposedDroneConfiguration</class>
+        <class>com.shodrone.showProposalManagement.domain.ShowProposalFigure</class>
+        <class>com.shodrone.showProposalManagement.domain.DroneAssignment</class>
+
+
+
+        <properties>
+            <!-- em META-INF/persistence.xml -->
+
+            <property name="jakarta.persistence.jdbc.driver" value="org.h2.Driver"/>
+            <property name="jakarta.persistence.jdbc.url"
+                      value="jdbc:h2:tcp://vsgate-s2.dei.isep.ipp.pt:10635/shodrone"/>
+            <property name="jakarta.persistence.jdbc.user" value="sa"/>
+            <property name="jakarta.persistence.jdbc.password" value=""/>
+
+
+            <!-- Geração automática do schema -->
+            <property name="jakarta.persistence.schema-generation.database.action" value="drop-and-create"/>
+
+            <!-- outras props de pool, etc -->
+
+            <!-- <property name="jakarta.persistence.schema-generation.database.action" value="drop-and-create"/> -->
+
+            <!-- <property name="eclipselink.logging.level" value="FINE"/> -->
+            <!-- <property name = "hibernate.show_sql" value = "true" /> -->
+            <property name="hibernate.dialect" value="org.hibernate.dialect.H2Dialect" />
+
+            <!-- Hibernate C3PO Connection Pooling -->
+            <property name="hibernate.connection.provider_class"
+                      value="org.hibernate.c3p0.internal.C3P0ConnectionProvider"/>            <property name="hibernate.c3p0.min_size" value="5" />
+            <property name="hibernate.c3p0.max_size" value="20" />
+            <property name="hibernate.c3p0.timeout" value="300" />
+            <property name="hibernate.c3p0.max_statements" value="50" />
+            <property name="hibernate.c3p0.idle_test_period" value="120" />
+        </properties>
+    </persistence-unit>
+</persistence>

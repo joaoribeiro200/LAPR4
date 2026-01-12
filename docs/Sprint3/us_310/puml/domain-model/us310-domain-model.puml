@@ -1,0 +1,29 @@
+@startuml US310 - Domain Model
+
+package "ShowProposal Management" {
+  class ShowProposal {
+  }
+
+  class ShowRequest {
+  }
+
+  class ProposalTemplate {
+  }
+
+  enum ProposalStatus {
+    DRAFT
+    FIGURES_CONFIGURED
+    VIDEO_ADDED
+    SENT_TO_CUSTOMER
+    ACCEPTED_BY_CUSTOMER
+    REJECTED_BY_CUSTOMER
+    SCHEDULED
+    COMPLETED
+  }
+}
+
+ShowProposal "1" -- "1" ShowRequest : references
+ShowProposal "1" -- "1" ProposalTemplate : uses
+ShowProposal "1" -- "1" ProposalStatus : has
+
+@enduml

@@ -1,0 +1,41 @@
+@startuml
+skinparam monochrome true
+skinparam classAttributeIconSize 0
+
+class ListFigureCategoriesUI {
+    - ListFigureCategoryController controller
+    + boolean show()
+}
+
+class ListFigureCategoryController {
+    - FigureCategoryRepository repository
+    + List<FigureCategoryDTO> listAllCategories()
+}
+
+interface FigureCategoryRepository {
+    + Iterable<FigureCategory> findAll()
+    + Iterable<FigureCategory> findAllActive()
+}
+
+class FigureCategory {
+    - Long id
+    - CategoryName name
+    - FigureCategoryStatus status
+    - LocalDateTime createdOn
+    - LocalDateTime lastUpdatedOn
+    + FigureCategoryDTO toDTO()
+}
+
+class FigureCategoryDTO {
+    - String id
+    - String name
+    - String status
+    - LocalDateTime createdOn
+    - LocalDateTime lastUpdatedOn
+}
+
+ListFigureCategoriesUI --> ListFigureCategoryController : uses
+ListFigureCategoryController --> FigureCategoryRepository : uses
+FigureCategoryRepository --> FigureCategory : retrieves
+FigureCategory --> FigureCategoryDTO : converts to
+@enduml

@@ -1,0 +1,108 @@
+@startuml
+title US242 - Remove Drone from Inventory - Class Diagram
+skinparam monochrome true
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "com.shodrone.presentation.drones" {
+  class RemoveDroneFromInventoryUI {
+    - controller: RemoveDroneFromInventoryController
+    # doShow(): boolean
+    + headline(): String
+    ' - askForRemovalReason(): String (New method needed)
+  }
+
+  class RemoveDroneFromInventoryAction {
+    + execute(): boolean
+  }
+}
+
+package "com.shodrone.dronemanagement.application" {
+  class RemoveDroneFromInventoryController <<Application Service>> {
+    - authz: AuthorizationService 
+    - droneRepository: DroneRepository
+    - listDroneService: ListDroneService 
+    + RemoveDroneFromInventoryController(authz, droneRepo) 
+    + listAllDrones(): Iterable<Drone>
+    + removeDrone(sn: SerialNumber, reason: String) 
+  }
+
+  class ListDroneService <<Application Service>> {
+     - authz: AuthorizationService
+     - repo: DroneRepository
+     + ListDroneService(authz, repo)
+     + findAll(): Iterable<Drone>
+  }
+}
+
+package "com.shodrone.dronemanagement.dto" {
+  class DroneDTO <<DTO>> {
+    ' Existing DTO used for listing drones
+    + getSerialNumber(): String
+    + getModelName(): String
+  }
+}
+
+package "com.shodrone.dronemanagement.domain" {
+  class Drone <<AggregateRoot>> {
+    - serialNumber: SerialNumber
+    - model: DroneModel
+    + serialNumber(): SerialNumber
+    + model(): DroneModel
+    + toDTO(): DroneDTO
+  }
+
+  class SerialNumber <<ValueObject>> {
+    - serialNumber: String
+    + serialNumber(): String
+  }
+
+  class DroneModel {
+    + getModelName(): String ' Simplified
+  }
+}
+
+package "com.shodrone.dronemanagement.repositories" {
+  interface DroneRepository <<Repository>> {
+    + findBySerialNumber(serialNumber: String): Optional<Drone>
+    + findAll(): Iterable<Drone>
+    + delete(drone: Drone)
+    + deleteById(id: Long) ' Alternative delete
+  }
+
+  interface DroneRemovalLogRepository <<Repository>> '(New Repository)' {
+    + save(log: DroneRemovalLog): DroneRemovalLog
+  }
+}
+
+package "eapli.framework.infrastructure.authz.application" {
+  interface AuthorizationService {
+    + ensureAuthenticatedUserHasAnyOf(roles: Role...)
+    ' + session(): Optional<UserSession> (to get username)
+  }
+}
+
+
+' Relationships
+RemoveDroneFromInventoryAction .> RemoveDroneFromInventoryUI : creates & shows
+
+RemoveDroneFromInventoryUI --> RemoveDroneFromInventoryController : uses >
+
+RemoveDroneFromInventoryController --> DroneRepository : uses >
+RemoveDroneFromInventoryController --> ListDroneService : uses for listing >
+RemoveDroneFromInventoryController ..> AuthorizationService : uses 
+
+ListDroneService --> DroneRepository : uses 
+ListDroneService ..> AuthorizationService : uses 
+
+RemoveDroneFromInventoryController ..> Drone : processes
+RemoveDroneFromInventoryController ..> SerialNumber : uses as input
+
+DroneRepository ..> Drone : manages (dependency)
+
+Drone --|> DroneDTO : (toDTO method provides)
+Drone "1" -- "1" SerialNumber : has
+Drone "1" -- "1" DroneModel : associated with
+
+@enduml

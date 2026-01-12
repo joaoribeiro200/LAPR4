@@ -1,0 +1,77 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "CRM Collaborator" as User
+participant ":ListCustomerRepresentativesUI" as UI
+participant ":ListCustomerRepresentativesAction" as Action
+participant "controller:ListCustomerRepresentativesController" as CTRL
+participant "customerRepo:CustomerRepository" as CUST_REPO
+participant "factory:PersistenceContext" as FACTORY
+participant "customer:Customer" as CUSTOMER_ENTITY
+participant "representative:CustomerRepresentative" as REP_ENTITY
+
+activate User
+Action -> UI: "executes the UI"
+
+User -> UI : Selects "List Customer Representatives"
+activate UI
+
+UI -> CTRL : allCustomers()
+activate CTRL
+CTRL -> FACTORY : repositories().customers()
+activate FACTORY
+FACTORY --> CTRL : customerRepo
+deactivate FACTORY
+CTRL -> CUST_REPO : findAll()
+activate CUST_REPO
+CUST_REPO --> CTRL : Iterable<Customer>
+deactivate CUST_REPO
+CTRL --> UI : Iterable<Customer>
+deactivate CTRL
+UI --> User : Displays list of available Customers
+
+User -> UI : Enters VAT number of the Customer
+UI -> CTRL : listActiveRepresentativesByVat(vatStr)
+activate CTRL
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(...)
+activate AUTHZ
+AUTHZ --> CTRL
+deactivate AUTHZ
+
+CTRL -> CUST_REPO : ofIdentity(vat)
+activate CUST_REPO
+CUST_REPO --> CTRL : customerOptional
+deactivate CUST_REPO
+
+alt Customer not found (customerOptional is empty)
+    CTRL --> UI : throws IllegalArgumentException("Customer with VAT Number ... not found")
+    deactivate CTRL
+    UI --> User : Error: "Customer with VAT Number ... not found"
+else Customer found (customer = customerOptional.get())
+    CTRL -> CUSTOMER_ENTITY : findRepresentativesByStatus(RepresentativeStatus.ACTIVE)
+    activate CUSTOMER_ENTITY
+    CUSTOMER_ENTITY --> CTRL : activeRepsList
+    deactivate CUSTOMER_ENTITY
+
+    alt No active representatives found (activeRepsList is empty)
+        CTRL --> UI : empty List<CustomerRepresentativeDTO>
+        deactivate CTRL
+        UI --> User : Info: "This customer has no active representatives."
+    else Active representatives found
+        loop for each rep in activeRepsList
+            CTRL -> REP_ENTITY : toDTO()
+            activate REP_ENTITY
+            REP_ENTITY --> CTRL : repDto (CustomerRepresentativeDTO)
+            deactivate REP_ENTITY
+        end
+        CTRL --> UI : Iterable<CustomerRepresentativeDTO>
+        deactivate CTRL
+        UI --> User : Displays list of Active Customer Representatives (ID, Name, Email, Phone, Position)
+    end
+end
+deactivate UI
+deactivate User
+
+@enduml

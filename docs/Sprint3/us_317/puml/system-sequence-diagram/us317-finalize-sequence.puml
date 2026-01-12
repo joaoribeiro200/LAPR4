@@ -1,0 +1,89 @@
+@startuml us317-finalize-sequence
+
+actor "CRM Collaborator" as CRM
+participant "AcceptProposalAsCRMUI" as UI
+participant "AcceptProposalAsCRMController" as Controller
+participant "AuthorizationService" as Auth
+participant "ShowProposalRepository" as Repository
+participant "ShowProposal" as Proposal
+
+activate CRM
+CRM -> UI : selectOption("Finalize Customer-Accepted Proposals")
+activate UI
+
+UI -> Controller : listCustomerAcceptedProposals()
+activate Controller
+
+Controller -> Auth : ensureAuthenticatedUserHasAnyOf(CRM_COLLABORATOR, POWER_USER)
+activate Auth
+Auth --> Controller : authorized
+deactivate Auth
+
+Controller -> Repository : findByStatus(ACCEPTED_BY_CUSTOMER)
+activate Repository
+Repository --> Controller : Iterable<ShowProposal>
+deactivate Repository
+
+Controller --> UI : List<ShowProposal> acceptedProposals
+deactivate Controller
+
+alt acceptedProposals.isEmpty()
+    UI -> CRM : displayNoProposalsMessage()
+else proposals available
+    UI -> UI : displayProposalList(acceptedProposals)
+    UI -> CRM : displayProposalOptions()
+    
+    CRM -> UI : selectProposal(proposalNumber)
+    
+    alt valid selection
+        UI -> UI : selectedProposal = proposals.get(index)
+        
+        UI -> Controller : acceptProposal(selectedProposal)
+        activate Controller
+        
+        Controller -> Auth : ensureAuthenticatedUserHasAnyOf(CRM_COLLABORATOR, POWER_USER)
+        activate Auth
+        Auth --> Controller : authorized
+        deactivate Auth
+        
+        Controller -> Proposal : markAsAccepted()
+        activate Proposal
+        
+        alt proposal.status == ACCEPTED_BY_CUSTOMER
+            Proposal -> Proposal : status = SCHEDULED
+            Proposal -> Proposal : updatedAt = now()
+            Proposal --> Controller : success
+        else invalid status
+            Proposal --> Controller : throw IllegalStateException
+        end
+        deactivate Proposal
+        
+        Controller -> Repository : save(proposal)
+        activate Repository
+        Repository --> Controller : savedProposal
+        deactivate Repository
+        
+        Controller --> UI : ShowProposal result
+        deactivate Controller
+        
+        UI -> CRM : displaySuccessMessage("Proposal finalized as SCHEDULED")
+        
+    else invalid selection
+        UI -> CRM : displayInvalidSelectionError()
+    end
+    
+    alt user cancels
+        UI -> CRM : displayCancellationMessage()
+    end
+end
+
+alt IllegalStateException
+    UI -> CRM : displayStatusError(exception.message)
+else General Exception
+    UI -> CRM : displayGeneralError(exception.message)
+end
+
+deactivate UI
+deactivate CRM
+
+@enduml

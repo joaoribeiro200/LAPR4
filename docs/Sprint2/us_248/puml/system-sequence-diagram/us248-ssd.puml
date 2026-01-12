@@ -1,0 +1,38 @@
+@startuml
+actor DroneTech as User
+participant ActivateDeactivateFigureCategoryUI
+participant ActivateDeactivateFigureCategoryController
+participant FigureCategoryRepository
+participant FigureCategory
+
+activate User
+User -> ActivateDeactivateFigureCategoryUI: show()
+activate ActivateDeactivateFigureCategoryUI
+ActivateDeactivateFigureCategoryUI -> ActivateDeactivateFigureCategoryController: listAllCategories()
+activate ActivateDeactivateFigureCategoryController
+ActivateDeactivateFigureCategoryController -> FigureCategoryRepository: findAll()
+activate FigureCategoryRepository
+FigureCategoryRepository -> ActivateDeactivateFigureCategoryController: return list of categories
+deactivate FigureCategoryRepository
+ActivateDeactivateFigureCategoryController -> ActivateDeactivateFigureCategoryUI: return list of DTOs
+ActivateDeactivateFigureCategoryUI -> User: display categories
+
+User -> ActivateDeactivateFigureCategoryUI: select category and status
+ActivateDeactivateFigureCategoryUI -> ActivateDeactivateFigureCategoryController: changeCategoryStatus(id, newStatus)
+ActivateDeactivateFigureCategoryController -> FigureCategoryRepository: findById(id)
+activate FigureCategoryRepository
+FigureCategoryRepository -> ActivateDeactivateFigureCategoryController: return category
+deactivate FigureCategoryRepository
+ActivateDeactivateFigureCategoryController -> FigureCategory: activate() or deactivate()
+activate FigureCategory
+FigureCategory -> ActivateDeactivateFigureCategoryController: status changed
+deactivate FigureCategory
+ActivateDeactivateFigureCategoryController -> FigureCategoryRepository: save(category)
+activate FigureCategoryRepository
+FigureCategoryRepository -> ActivateDeactivateFigureCategoryController: changes saved
+deactivate FigureCategoryRepository
+ActivateDeactivateFigureCategoryController -> ActivateDeactivateFigureCategoryUI: changes saved
+deactivate ActivateDeactivateFigureCategoryController
+ActivateDeactivateFigureCategoryUI -> User: status updated
+deactivate ActivateDeactivateFigureCategoryUI
+@enduml

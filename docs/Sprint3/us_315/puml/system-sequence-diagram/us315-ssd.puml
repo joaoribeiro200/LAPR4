@@ -1,0 +1,37 @@
+@startuml
+title US315 - Add Video to Proposal - Sequence Diagram
+
+actor "CRM Collaborator" as User
+participant "<<UI>>\nAddVideoToProposalUI" as UI
+participant "<<Application>>\nAddVideoToProposalController" as Controller
+participant "<<Repository>>\nShowProposalRepository" as Repo
+participant "<<Domain>>\nShowProposal" as Domain
+User -> UI: execute()
+activate UI
+
+UI -> Controller: addVideoToProposal(proposalId,\nvideoFile)
+activate Controller
+Controller -> Controller: ensureAuthenticatedUserHasAnyOf(CRM_COLLABORATOR)
+Controller -> Repo: findById(proposalId)
+activate Repo
+Repo --> Controller: showProposal
+deactivate Repo
+Controller -> Domain: setSimulationVideoLink(videoLink)
+activate Domain
+
+Domain --> Controller: updatedShowProposal
+deactivate Domain
+Controller -> Repo: save(showProposal)
+activate Repo
+Repo --> Controller: persistedShowProposal
+deactivate Repo
+Controller --> UI: showProposal updated
+deactivate Controller
+
+alt invalid file or upload error
+    UI --> User: displayError("Invalid video link")
+else success
+    UI --> User: displaySuccess("Video added to proposal successfully.\n")
+end
+deactivate UI
+@enduml

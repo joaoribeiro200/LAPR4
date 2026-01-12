@@ -1,0 +1,102 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "CRM Collaborator" as User
+participant ":EditCustomerRepresentativeUI" as UI
+participant ":EditCustomerRepresentativeAction" as Action
+participant "controller:EditCustomerRepresentativeController" as CTRL
+participant "repRepo:CustomerRepresentativeRepository" as REP_REPO
+participant "factory:PersistenceContext" as FACTORY
+participant "representative:CustomerRepresentative" as REP_ENTITY
+participant "emailVO:Email" as EMAIL_VO
+participant "phoneVO:PhoneNumber" as PHONE_VO
+participant "authz:AuthorizationService" as AUTHZ
+
+activate User
+Action -> UI : executes >
+
+User -> UI : Selects "Edit Customer Representative"
+activate UI
+
+UI -> CTRL : getAllRepresentatives()
+
+CTRL -> FACTORY : repositories().customerRepresentative()
+activate FACTORY
+FACTORY --> CTRL : repRepo
+deactivate FACTORY
+CTRL -> REP_REPO : findAllActive()
+activate REP_REPO
+REP_REPO --> CTRL : Iterable<CustomerRepresentative>
+deactivate REP_REPO
+CTRL --> UI : Iterable<CustomerRepresentative>
+deactivate CTRL
+
+UI --> User : Displays list of registered (active) Customer Representatives (ID, Name, Email)
+
+User -> UI : Enters ID of the representative to edit
+User -> UI : Enters new email (or leaves empty)
+User -> UI : Enters new phone number (or leaves empty)
+
+alt No fields provided for update (newEmail is blank AND newPhone is blank)
+    UI --> User : Info: "No fields were provided to update."
+else At least one field provided
+    UI -> CTRL : updateContactInfo(id, newEmailStr, newPhoneStr)
+    activate CTRL
+    CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(...)
+    activate AUTHZ
+    AUTHZ --> CTRL
+    deactivate AUTHZ
+
+    CTRL -> REP_REPO : findById(id)
+    activate REP_REPO
+    REP_REPO --> CTRL : repOpt // Optional<CustomerRepresentative>
+    deactivate REP_REPO
+
+    alt Representative not found (repOpt is empty)
+        CTRL --> UI : throws IllegalArgumentException("Customer Representative not found")
+        deactivate CTRL
+        UI --> User : Error: "Customer Representative not found"
+    else Representative found (rep = repOpt.get())
+        CTRL -> REP_ENTITY : status() // Called on 'rep' instance
+        activate REP_ENTITY
+        REP_ENTITY --> CTRL : currentStatus
+        deactivate REP_ENTITY
+
+        alt Representative is DISABLED (currentStatus == RepresentativeStatus.DISABLED)
+            CTRL --> UI : throws IllegalStateException("Customer Representative is not active.")
+            deactivate CTRL
+            UI --> User : Error: "Customer Representative is not active."
+        else Representative is ACTIVE
+            opt newEmailStr is not null and not blank
+                CTRL -> EMAIL_VO ** : new Email(newEmailStr)
+                CTRL -> REP_ENTITY : updateEmail(emailVO) // Called on 'rep' instance
+                activate REP_ENTITY
+                REP_ENTITY --> CTRL
+                deactivate REP_ENTITY
+            end
+
+            opt newPhoneStr is not null and not blank
+                CTRL -> PHONE_VO ** : new PhoneNumber(newPhoneStr)
+                CTRL -> REP_ENTITY : updatePhoneNumber(phoneVO) // Called on 'rep' instance
+                activate REP_ENTITY
+                REP_ENTITY --> CTRL
+                deactivate REP_ENTITY
+            end
+
+            CTRL -> REP_REPO : save(rep)
+            activate REP_REPO
+            REP_REPO --> CTRL : savedRep
+            deactivate REP_REPO
+
+            CTRL --> UI
+            deactivate CTRL
+            UI --> User : Success: "Customer Representative updated successfully."
+        end
+    end
+end
+deactivate UI
+deactivate User
+
+@enduml

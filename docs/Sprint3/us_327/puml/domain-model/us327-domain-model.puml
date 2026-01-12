@@ -1,0 +1,49 @@
+@startuml us327-domain-model
+
+!define ENTITY class
+!define VALUE_OBJECT class
+!define ENUM enum
+!define AGGREGATE_ROOT class
+    
+    AGGREGATE_ROOT Drone {
+        - id : Long <<identity>>
+        - serialNumber : SerialNumber
+        - model : DroneModel
+        - status : DroneStatus
+        - currentUsageTime : int
+        - usageLogs : List<UsageLog>
+        - recordHistory : List<RecordMaintenance>
+    }
+
+    ENTITY UsageLog {
+        - id : Long <<identity>>
+        - sessionUsageTimeMinutes : int
+        - recordedAt : LocalDateTime
+        - description : String
+        - drone : Drone
+    }
+
+    VALUE_OBJECT SerialNumber {
+        - value : String
+    }
+
+    ENTITY DroneModel {
+        - id : Long <<identity>>
+        - modelName : String
+        - maintenanceThreshold : int
+    }
+
+    ENUM DroneStatus {
+        ACTIVATED
+        DEACTIVATED
+        MAINTENANCE
+        NEEDS_MAINTENANCE
+    }
+
+' Relationships
+Drone "1"--"1" SerialNumber : has
+Drone "1"--"*" UsageLog : records
+Drone "*"--"1" DroneModel : classified by
+Drone "*"--"1" DroneStatus : has
+
+@enduml

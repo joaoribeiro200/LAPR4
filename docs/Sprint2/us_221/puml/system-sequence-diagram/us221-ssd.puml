@@ -1,0 +1,140 @@
+@startuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "CRM Collaborator" as User
+participant ":AddCustomerRepresentativeUI" as UI
+participant ":AddCustomerRepresentativeAction" as Action
+participant "controller:AddCustomerRepresentativeController" as CTRL
+participant "customerRepo:CustomerRepository" as CUST_REPO
+participant "repRepo:CustomerRepresentativeRepository" as REP_REPO
+participant "authz:AuthorizationService" as AUTHZ
+participant "factory:PersistenceContext" as FACTORY
+participant "customer:Customer" as CUSTOMER_ENTITY
+participant "representative:CustomerRepresentative" as REP_ENTITY
+
+activate User
+Action -> UI: "executes the UI"
+
+User -> UI : Selects "Add Representative to Customer"
+activate UI
+
+UI -> CTRL : customerRepository().findAll()
+activate CTRL
+CTRL -> FACTORY : repositories().customers()
+activate FACTORY
+FACTORY --> CTRL : customerRepo
+deactivate FACTORY
+CTRL -> CUST_REPO : findAll()
+activate CUST_REPO
+CUST_REPO --> CTRL : Iterable<Customer>
+deactivate CUST_REPO
+CTRL --> UI : Iterable<Customer>
+deactivate CTRL
+UI --> User : Displays list of available Customers
+
+User -> UI : Enters VAT number of the Customer
+UI -> CTRL : customerRepository().findByVATNumber(vat)
+activate CTRL
+CTRL -> CUST_REPO : findByVATNumber(vat)
+activate CUST_REPO
+CUST_REPO --> CTRL : Optional<Customer>
+deactivate CUST_REPO
+CTRL --> UI : Optional<Customer>
+deactivate CTRL
+
+alt Customer not found
+    UI --> User : Error: "Customer with that VAT Number not found."
+else Customer found
+    UI -> CTRL : listUnassignedActiveRepresentatives()
+    activate CTRL
+    CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(...)
+    activate AUTHZ
+    AUTHZ --> CTRL
+    deactivate AUTHZ
+
+    CTRL -> FACTORY : repositories().customerRepresentative()
+    activate FACTORY
+    FACTORY --> CTRL : repRepo
+    deactivate FACTORY
+
+    CTRL -> REP_REPO : findUnassignedRepresentatives()
+    activate REP_REPO
+    REP_REPO --> CTRL : Iterable<CustomerRepresentative>
+    deactivate REP_REPO
+
+    loop for each representative in list
+        CTRL -> REP_ENTITY : toDTO() // Called on an instance
+        activate REP_ENTITY
+        REP_ENTITY --> CTRL : CustomerRepresentativeDTO
+        deactivate REP_ENTITY
+    end
+    CTRL --> UI : Iterable<CustomerRepresentativeDTO>
+    deactivate CTRL
+    UI --> User : Displays list of available Representatives
+
+    User -> UI : Enters ID of the Representative to add
+    UI -> CTRL : representativeRepository().findById(id)
+    activate CTRL
+    CTRL -> REP_REPO : findById(id)
+    activate REP_REPO
+    REP_REPO --> CTRL : Optional<CustomerRepresentative>
+    deactivate REP_REPO
+    CTRL --> UI : Optional<CustomerRepresentative>
+    deactivate CTRL
+
+    alt Representative not found by ID
+        UI --> User : Error: "Representative with that ID not found."
+    else Representative found by ID
+        UI -> CTRL : assignRepresentativeToCustomer(representativeId, customerVatStr)
+        activate CTRL
+        CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(...)
+        activate AUTHZ
+        AUTHZ --> CTRL
+        deactivate AUTHZ
+
+        CTRL -> REP_REPO : findById(representativeId)
+        activate REP_REPO
+        REP_REPO --> CTRL : rep (instance of CustomerRepresentative)
+        deactivate REP_REPO
+
+        CTRL -> CUST_REPO : findByVATNumber(customerVat)
+        activate CUST_REPO
+        CUST_REPO --> CTRL : customer
+        deactivate CUST_REPO
+
+        CTRL -> REP_ENTITY : status()
+        activate REP_ENTITY
+        REP_ENTITY --> CTRL : RepresentativeStatus
+        deactivate REP_ENTITY
+
+        CTRL -> REP_ENTITY : customer()
+        activate REP_ENTITY
+        REP_ENTITY --> CTRL : currentCustomer
+        deactivate REP_ENTITY
+
+        CTRL -> REP_ENTITY : assignToCustomer(customer)
+        activate REP_ENTITY
+        REP_ENTITY --> CTRL
+        deactivate REP_ENTITY
+
+        CTRL -> REP_REPO : save(rep)
+        activate REP_REPO
+        REP_REPO --> CTRL : savedRep
+        deactivate REP_REPO
+
+        CTRL -> REP_ENTITY : toDTO()
+        activate REP_ENTITY
+        REP_ENTITY --> CTRL : assignedRepDto (CustomerRepresentativeDTO)
+        deactivate REP_ENTITY
+
+        CTRL --> UI : assignedRepDto
+        deactivate CTRL
+        UI --> User : Success: "Representative assigned to customer successfully!" + Details
+    end
+end
+deactivate UI
+deactivate User
+
+@enduml

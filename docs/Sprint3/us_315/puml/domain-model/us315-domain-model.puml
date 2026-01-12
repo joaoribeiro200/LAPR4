@@ -1,0 +1,25 @@
+@startuml US315 - Domain Model
+
+package "ShowProposal Management" {
+  class ShowProposal {
+  }
+
+  class VideoFile {
+  }
+
+  enum ProposalStatus {
+    DRAFT
+    FIGURES_CONFIGURED
+    VIDEO_ADDED
+    SENT_TO_CUSTOMER
+    ACCEPTED_BY_CUSTOMER
+    REJECTED_BY_CUSTOMER
+    SCHEDULED
+    COMPLETED
+  }
+}
+
+ShowProposal "1" -- "1" VideoFile : has
+ShowProposal "1" -- "1" ProposalStatus : has
+
+@enduml

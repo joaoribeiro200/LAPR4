@@ -1,0 +1,91 @@
+@startuml
+
+package "Presentation" {
+    class GenerateShowDescriptionUI {
+        -controller: GenerateShowDescriptionController
+        +execute()
+        -selectProposal()
+        -selectOutputPath()
+        -showSuccess()
+        -showError()
+    }
+
+    class GenerateShowDescriptionAction {
+        +execute()
+    }
+}
+
+package "Application" {
+    class GenerateShowDescriptionController {
+        -service: GenerateShowDescriptionService
+        -proposalRepo: ShowProposalRepository
+        -authz: AuthorizationService
+        +listAcceptedProposals(): List<ShowProposal>
+        +generateShowDescription(Long): String
+        +saveShowDescription(Long, String): void
+    }
+
+    class GenerateShowDescriptionService {
+        -proposalRepo: ShowProposalRepository
+        -customerRepo: CustomerRepository
+        -authz: AuthorizationService
+        +generateShowDescription(Long): String
+        +saveShowDescription(Long, String): void
+    }
+}
+
+package "Domain" {
+    class ShowProposal {
+        +id: Long
+        +simulationVideoLink: String
+        +getConfiguredFigures(): List<ShowProposalFigure>
+        +getProposedDroneModels(): List<ProposedDroneConfiguration>
+        +getOriginatingShowRequest(): ShowRequest
+    }
+
+    class ShowProposalFigure {
+        +getFigure(): Figure
+    }
+
+    class ProposedDroneConfiguration {
+        +getDroneModel(): DroneModel
+        +getQuantity(): Integer
+    }
+
+    class ShowRequest {
+        +getLocation(): String
+        +getDate(): String
+        +getTime(): String
+        +getDuration(): Integer
+        +getVatCostumer(): String
+    }
+
+    class Customer {
+        +name(): String
+        +address(): Address
+        +vatNumber(): String
+    }
+}
+
+package "Repositories" {
+    interface ShowProposalRepository {
+        +findByStatus(ProposalStatus): Iterable<ShowProposal>
+        +ofIdentity(Long): Optional<ShowProposal>
+    }
+
+    interface CustomerRepository {
+        +findByVATNumber(String): Optional<Customer>
+    }
+}
+
+' Relationships
+GenerateShowDescriptionAction --> GenerateShowDescriptionUI : creates >
+GenerateShowDescriptionUI --> GenerateShowDescriptionController : uses >
+GenerateShowDescriptionController --> GenerateShowDescriptionService : uses >
+GenerateShowDescriptionController --> ShowProposalRepository : uses >
+GenerateShowDescriptionController --> AuthorizationService : uses >
+GenerateShowDescriptionService --> ShowProposalRepository : uses >
+GenerateShowDescriptionService --> CustomerRepository : uses >
+GenerateShowDescriptionService --> AuthorizationService : uses >
+
+@enduml 

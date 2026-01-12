@@ -1,0 +1,37 @@
+@startuml DomainModel
+
+package "Domain Model" {
+    class SystemUser {
+        +Username username
+        +Password password
+        +Name name
+        +EmailAddress email
+        +RoleSet roles
+        +Calendar createdOn
+        +boolean active
+        +String resetToken
+    }
+
+    class Username
+    class Password
+    class Name
+    class EmailAddress
+    class Role
+    class RoleSet {
+        +Collection<RoleAssignment> assignments
+    }
+    class RoleAssignment {
+        +Role role
+        +boolean active
+    }
+
+    SystemUser "1" o-- "1" Username
+    SystemUser "1" o-- "1" Password
+    SystemUser "1" o-- "1" Name
+    SystemUser "1" o-- "1" EmailAddress
+    SystemUser "1" o-- "1" RoleSet
+    RoleSet "1" o-- "*" RoleAssignment
+    RoleAssignment "1" --> "1" Role
+}
+
+@enduml

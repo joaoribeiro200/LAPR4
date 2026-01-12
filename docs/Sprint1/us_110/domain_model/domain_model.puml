@@ -1,0 +1,375 @@
+@startuml ShodronedomainModel
+left to right direction
+
+package "User Management" {
+    class User <<root>> <<entity>> {}
+    class UserEmail <<value object>> {}
+    class UserName <<value object>> {}
+    class UserPhoneNumber <<value object>> {}
+    class UserContact <<value object>> {}
+    enum UserStatus {
+    ACTIVE
+    INACTIVE
+    }
+    class Role <<entity>> {
+        +title
+    }
+    enum RoleType {
+        ADMIN
+        CRM_MANAGER
+        CRM_COLLABORATOR
+        SHOW_DESIGNER
+        DRONE_TECH
+    }
+}
+
+User --> "1" UserStatus
+User "1"--> "1..*" Role : plays
+User --> "1" UserName
+UserPhoneNumber --|> UserContact
+UserEmail --|> UserContact
+User --> "1" UserContact
+UserContact --* User : contacts
+Role --> "1" RoleType
+
+package "Domain Services"{
+    class AuthenticationService <<domainService>>{
+        -authenticate(email, password)
+        -authorize(user, action)
+    }
+    class FigureDesignService <<domainService>>{
+        -validateDSLCode(dslCode)
+        -registerFigure(figure)
+        }
+}
+
+AuthenticationService -- User : authenticates >
+
+package "Show Management" {
+    class Show <<root>> <<entity>>{
+        +showId
+    }
+
+    class ShowFigureInstance <<entity>> {
+        +figureVersionId ' ID referencing FigureVersion root
+        +sequenceNumber
+    }
+
+    class FigureDuration <<value object>> {
+        +duration
+    }
+
+    class ScheduledDateTime <<value object>>{
+        +dateTime
+    }
+
+    class Location <<value object>> {
+        +latitude
+        +longitude
+        +altitude
+    }
+
+    class ActualDuration <<value object>>{
+        +duration
+    }
+
+    enum ShowStatus {
+        SCHEDULED
+        IN_PROGRESS
+        COMPLETED
+        CANCELLED
+    }
+
+
+}
+
+' --- Show Management Aggregate Relations ---
+ Show "1" *-- "*" ShowFigureInstance : contains >
+ Show --> "1" ScheduledDateTime : occurs at >
+ Show --> "1" Location : takes place at >
+ Show --> "0..1" ActualDuration
+ Show --> "1" ShowStatus
+ ShowFigureInstance --> "1" FigureDuration
+
+
+package "Customer Management" {
+     class Customer <<root>> <<entity>> {
+        +name
+     }
+
+     class Address <<value object>> {
+        +address
+     }
+
+     class VATNumber <<value object>> {
+        +number
+     }
+
+     Enum CustomerStatus {
+        CREATED
+        REGULAR
+        VIP
+        INFRINGEMENT
+        DELETED
+     }
+
+     class CustomerRepresentative <<entity>> {
+        +customerRepresentativeId
+        +name
+        +position
+     }
+
+     class CustomerEmail <<value object>> {
+        +email
+     }
+
+    class CustomerPhoneNumber <<value object>> {
+        +number
+    }
+
+    Enum CustomerRepresentativeStatus {
+        ACTIVE
+        INACTIVE
+    }
+
+}
+
+' --- Customer Management Aggregate Relations ---
+Customer  --> "1" Address : located at >
+Customer  --> "1" VATNumber : has >
+Customer --> "1" CustomerStatus
+Customer "1" *-- "1..*" CustomerRepresentative : represented by >
+
+CustomerRepresentative --> "1" CustomerEmail : has >
+CustomerRepresentative --> "1" CustomerPhoneNumber : has >
+CustomerRepresentative --> "1" CustomerRepresentativeStatus
+
+package "Figure Management" {
+
+    class Figure <<entity>> {
+        +figureId
+        +Description
+        +isPublic
+    }
+    class FigureVersion <<root>> <<entity>> {
+        +figureVersionId
+        +VersionNumber
+    }
+
+    class FigureCode <<value object>> {
+        +code
+    }
+
+    class DSLContent <<value object>> {
+        +dslText
+        +dslVersionId
+    }
+
+    class Classification <<value object>> {
+        +category
+        +keywords
+    }
+
+    class ExclusivityInfo <<value object>> {
+        +isExclusive
+        +exclusiveToCustomerId [Optional]
+    }
+
+    class ExclusivityEndDate <<value object>> {
+        +dateTime
+    }
+
+    Enum FigureStatus {
+        DRAFT
+        ACTIVE
+        DECOMMISSIONED
+    }
+
+    Enum FigureVersionStatus {
+        DRAFT
+        VALIDATED
+        ACTIVE
+        ARCHIVED
+    }
+
+    Enum DSLType {
+        GEOMETRIC
+        BITMAP
+    }
+}
+
+' --- Figure Management Aggregate Relations ---
+Figure "1" *-- "1..*" FigureVersion : has versions >
+Figure --> "1" FigureCode : uniquely identified by >
+Figure --> "1" Classification : classified as >
+Figure --> "1" FigureStatus
+
+FigureVersion --> "1" DSLContent : described by >
+FigureVersion --> "0..1" ExclusivityInfo : may have >
+FigureVersion --> "1" FigureVersionStatus
+
+DSLContent --> "1" DSLType : is of type >
+
+ExclusivityInfo --> "0..1" ExclusivityEndDate : may have >
+FigureDesignService -- FigureVersion : registers >
+
+package "Drone Model Management" {
+    class DroneModel <<root>> <<entity>> {
+        +droneModelId
+        +capabilities
+        +manufacturer
+
+    }
+
+    class ProgrammingLanguage <<value object>> {
+        +languageId
+        +name
+        +version
+    }
+}
+
+' --- Drone Model Management Aggregate Relations ---
+DroneModel "1" *-- "*" ProgrammingLanguage : supports >
+
+package "Drone Management" {
+    class Drone <<root>> <<entity>> {
+        +droneId
+    }
+
+    class serialNumber <<value object>> {
+        +number
+    }
+
+    class MaintenanceRecord <<value object>> {
+        +date
+        +description
+    }
+
+    Enum DroneStatus {
+        AVAILABLE
+        IN_MAINTENANCE
+        ASSIGNED_TO_SHOW
+        RETIRED
+    }
+
+}
+
+' --- Drone Management Aggregate Relations ---
+Drone "1" --> "1" serialNumber : uniquely identified by >
+Drone --> "1" DroneStatus
+Drone "1" *-- "*" MaintenanceRecord : may have >
+
+
+
+package "Show Request Management" {
+    Class ShowRequest <<root>> <<entity>> {
+        +ShowRequestId
+        +SubmittingRepresentativeID ' ID of representative, but relation is to Customer root
+        +ExclusivityRequirements
+        +ShowDescriptionDocumentRef
+
+    }
+
+    class RequestDetails <<value object>> {
+        +TentativeDroneCount
+    }
+
+    class RequestedDuration <<value object>> {
+        +duration
+    }
+
+    class Place <<value object>> {
+        +latitude
+        +longitude
+        +altitude
+    }
+
+    Enum RequestStatus {
+        SUBMITTED
+        DESIGN_IN_PROGRESS
+        PROPOSAL_PENDING
+        FULFILLED
+        CANCELLED
+    }
+}
+
+' --- Show Request Management Aggregate Relations ---
+ShowRequest "1" --> "1" RequestDetails : contains >
+RequestDetails "1" --> "1" RequestedDuration : contains >
+RequestDetails "1" --> "1" Place : occurs at >
+ShowRequest --> "1" RequestStatus
+
+package "Show Proposal Management" {
+    Class ShowProposal <<root>> <<entity>> {
+        +ShowProposalId
+        +CustomerFeedback
+    }
+
+    Enum ProposalStatus {
+        DRAFT
+        VALIDATED
+        SENT_TO_CUSTOMER
+        ACCEPTED
+        REJECTED
+    }
+
+    class DroneConfiguration <<value object>> {
+        +droneCount
+        +droneModelId ' ID referencing DroneModel root
+    }
+
+    class SimulationVideoLink <<value object>> {
+        +videoLink
+    }
+
+    class ProposalFigureItem <<Entity>> {
+        +figureVersionId ' ID referencing FigureVersion root
+        +sequenceNumber
+    }
+    class ProposalFigureDuration <<Entity>> {
+        +duration
+    }
+
+}
+
+' --- Show Proposal Management Aggregate Relations ---
+ShowProposal --> "1" ProposalStatus
+ShowProposal "1" *-- "*" ProposalFigureItem : contains >
+ShowProposal --> "1" SimulationVideoLink : contains >
+ShowProposal "1" *-- "*" DroneConfiguration : contains >
+ProposalFigureItem --> "1" ProposalFigureDuration
+
+
+' --- Cross Aggregate Relations (Root-to-Root Only) ---
+
+' Show Request Management -> Customer Management
+ShowRequest --> "1" Customer : submitted by >
+
+' Show Proposal Management -> Show Request Management
+ShowProposal --> "1" ShowRequest : based on >
+
+' Show Proposal Management -> Customer Management
+ShowProposal --> "1" Customer : intended for / feedback from >
+
+' Show Proposal Management -> Figure Management (FigureVersion Root)
+ShowProposal "1" *-- "*" FigureVersion : includes figures >
+
+' Show Proposal Management -> Drone Model Management
+ShowProposal "1" *-- "*" DroneModel : specifies drone models >
+
+' Show Management -> Show Proposal Management
+Show --> "1" ShowProposal : originated from >
+
+' Show Management -> Figure Management (FigureVersion Root)
+Show "1" *-- "*" FigureVersion : uses figures >
+
+' Show Management -> Drone Model Management
+Show "1" *-- "*" DroneModel : uses drone models >
+
+' Drone Management -> Drone Model Management
+Drone --> "1" DroneModel : is of type >
+
+' Figure Management (FigureVersion Root) -> Customer Management
+FigureVersion --> "0..1" Customer : may be exclusive to >
+
+@enduml

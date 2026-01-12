@@ -1,0 +1,75 @@
+@startuml
+title US311 - Add Drones to Proposal - Class Diagram
+
+package "Presentation" <<Rectangle>> {
+    class AddDronesToProposalUI <<UI>> {
+        - theController : AddDronesToProposalController
+        + doShow() : boolean
+        + headline() : String
+    }
+
+    class AddDronesToProposalAction <<Action>> {
+        + execute() : boolean
+    }
+}
+
+package "Application" <<Rectangle>> {
+    class AddDronesToProposalController <<Controller>> {
+        - authz : AuthorizationService
+        - proposalRepo : ShowProposalRepository
+        - droneModelRepo : DroneModelRepository
+        + addDronesToProposal(proposalId:Long, droneModelId:Long, quantity:int) : ShowProposal
+    }
+}
+
+package "Domain" <<Rectangle>> {
+    class ShowProposal <<AggregateRoot>> {
+        - id : Long
+        - totalNumberOfDrones : int
+        - proposedDroneModels : List<ProposedDroneConfiguration>
+        - status : ProposalStatus
+        + addProposedDroneModel(droneModel:DroneModel, quantity:int)
+        + updateTotalNumberOfDrones()
+        + validateQuantity(quantity:int)
+    }
+
+    class ProposedDroneConfiguration <<Entity>> {
+        - id : Long
+        - droneModel : DroneModel
+        - quantity : int
+        + ProposedDroneConfiguration(showProposal:ShowProposal, droneModel:DroneModel, quantity:int)
+        + getQuantity() : int
+        + getDroneModel() : DroneModel
+    }
+
+    class DroneModel <<Entity>> {
+        - id : Long
+        - name : String
+        - availableQuantity : int
+        - active : boolean
+        + getAvailableQuantity() : int
+        + isActive() : boolean
+    }
+}
+
+package "Repository" <<Rectangle>> {
+    interface ShowProposalRepository <<Repository>> {
+        + findById(id:Long) : Optional<ShowProposal>
+        + save(showProposal:ShowProposal) : ShowProposal
+    }
+
+    interface DroneModelRepository <<Repository>> {
+        + findById(id:Long) : Optional<DroneModel>
+        + findByActive(active:boolean) : List<DroneModel>
+    }
+}
+
+AddDronesToProposalUI ..> AddDronesToProposalController : uses
+AddDronesToProposalAction ..> AddDronesToProposalUI : calls
+AddDronesToProposalController ..> ShowProposalRepository : uses
+AddDronesToProposalController ..> DroneModelRepository : uses
+AddDronesToProposalController ..> ShowProposal : updates
+ShowProposal *-- ProposedDroneConfiguration : contains
+ProposedDroneConfiguration ..> DroneModel : references
+
+@enduml 

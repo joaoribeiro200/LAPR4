@@ -1,0 +1,89 @@
+@startuml
+title US310 - Create Show Proposal - Class Diagram
+
+package "Presentation" <<Rectangle>> {
+    class CreateShowProposalUI <<UI>> {
+        - theController : CreateShowProposalController
+        + doShow() : boolean
+        + headline() : String
+    }
+
+    class CreateShowProposalAction <<Action>> {
+        + execute() : boolean
+    }
+}
+
+package "Application" <<Rectangle>> {
+    class CreateShowProposalController <<Controller>> {
+        - authz : AuthorizationService
+        - repository : ShowProposalRepository
+        - showRequestRepo : ShowRequestRepository
+        - templateRepo : ProposalTemplateRepository
+        + createShowProposal(showRequestId:Long, totalNumberOfDrones:int, templateId:Long) : ShowProposal
+    }
+}
+
+package "Domain" <<Rectangle>> {
+    class ShowProposal <<AggregateRoot>> {
+        - id : Long
+        - originatingShowRequest : ShowRequest
+        - totalNumberOfDrones : int
+        - template : ProposalTemplate
+        - status : ProposalStatus
+        - createdAt : LocalDateTime
+        - updatedAt : LocalDateTime
+        + ShowProposal(showRequest:ShowRequest, totalNumberOfDrones:int, template:ProposalTemplate)
+        + getId() : Long
+        + getTotalNumberOfDrones() : int
+        + getStatus() : ProposalStatus
+        + setTemplate(template:ProposalTemplate)
+    }
+
+    class ShowRequest <<Entity>> {
+        - id : Long
+        - vatNumber : String
+        - date : LocalDate
+    }
+
+    class ProposalTemplate <<Entity>> {
+        - id : Long
+        - name : String
+        - description : String
+    }
+
+    enum ProposalStatus {
+        DRAFT
+        SENT_TO_CUSTOMER
+        ACCEPTED
+        REJECTED
+    }
+}
+
+package "Repository" <<Rectangle>> {
+    interface ShowProposalRepository <<Repository>> {
+        + save(showProposal:ShowProposal) : ShowProposal
+        + findById(id:Long) : Optional<ShowProposal>
+        + findByOriginatingShowRequest_Id(showRequestId:Long) : Optional<ShowProposal>
+    }
+
+    interface ShowRequestRepository <<Repository>> {
+        + findById(id:Long) : Optional<ShowRequest>
+    }
+
+    interface ProposalTemplateRepository <<Repository>> {
+        + findById(id:Long) : Optional<ProposalTemplate>
+        + findByName(name:String) : Optional<ProposalTemplate>
+    }
+}
+
+CreateShowProposalUI ..> CreateShowProposalController : uses
+CreateShowProposalAction ..> CreateShowProposalUI : calls
+CreateShowProposalController ..> ShowProposalRepository : uses
+CreateShowProposalController ..> ShowRequestRepository : uses
+CreateShowProposalController ..> ProposalTemplateRepository : uses
+CreateShowProposalController ..> ShowProposal : creates
+ShowProposal ..> ShowRequest : references
+ShowProposal ..> ProposalTemplate : references
+ShowProposal ..> ProposalStatus : has
+
+@enduml

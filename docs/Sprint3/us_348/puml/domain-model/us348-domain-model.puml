@@ -1,0 +1,34 @@
+@startuml
+
+package "Show Proposal Management" {
+    class ShowProposal <<root>> <<entity>> {}
+    class ShowProposalFigure <<entity>> {}
+    class ProposedDroneConfiguration <<entity>> {}
+}
+
+package "Show Request Management" {
+    class ShowRequest <<root>> <<entity>> {}
+}
+
+package "Customer Management" {
+    class Customer <<root>> <<entity>> {}
+    class Address <<value object>> {}
+}
+
+package "Figure Management" {
+    class Figure <<entity>> {}
+}
+
+package "Drone Model Management" {
+    class DroneModel <<root>> <<entity>> {}
+}
+
+' Relationships
+ShowProposal "1" *-- "*" ShowProposalFigure : contains >
+ShowProposal "1" *-- "*" ProposedDroneConfiguration : contains >
+ShowProposal --> "1" ShowRequest : originates from >
+ShowRequest --> "1" Customer : belongs to >
+ShowProposalFigure --> "1" Figure : references >
+ProposedDroneConfiguration --> "1" DroneModel : specifies >
+
+@enduml 

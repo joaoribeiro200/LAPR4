@@ -1,0 +1,189 @@
+@startuml
+title Class Diagram - US345: Drone Language Analyzer
+
+package com.shodrone.DroneProgramManagement.DroneOne {
+    class DroneOneAnalyzer {
+        + {static} analyzeFile(filePath: String): List<String>
+        + {static} main(args: String[]): void
+    }
+    
+    class DroneOneSemanticVisitor extends DroneOneBaseVisitor {
+        - errorMessages: List<String>
+        - symbolTable: Map<String, String>
+        - positionArrays: Map<String, Boolean>
+        - hasTakenOff: boolean
+        - hasLanded: boolean
+        + getErrorMessages(): List<String>
+        + visitProgram(ctx: ProgramContext): Void
+        + visitVariableDeclaration(ctx: VariableDeclarationContext): Void
+        + visitTakeOffInstruction(ctx: TakeOffInstructionContext): Void
+        + visitLandInstruction(ctx: LandInstructionContext): Void
+        + visitMoveInstruction(ctx: MoveInstructionContext): Void
+        + visitHooverInstruction(ctx: HooverInstructionContext): Void
+        + visitLightsOnInstruction(ctx: LightsOnInstructionContext): Void
+        + visitLightsOffInstruction(ctx: LightsOffInstructionContext): Void
+        + visitBlinkInstruction(ctx: BlinkInstructionContext): Void
+        + visitExpression(ctx: ExpressionContext): Void
+        - addError(message: String): void
+        - validateVariableExists(name: String, line: int): boolean
+        - validateVariableType(name: String, expectedType: VariableType, line: int): boolean
+    }
+    
+    class DroneOneLexer {
+        ' ANTLR generated from DroneOne.g4
+        + DroneOneLexer(input: CharStream)
+        ' Token definitions and lexer rules
+    }
+    
+    class DroneOneParser {
+        ' ANTLR generated from DroneOne.g4
+        + DroneOneParser(input: TokenStream)
+        + program(): ProgramContext
+        + statement(): StatementContext
+        + declaration(): DeclarationContext
+        + instruction(): InstructionContext
+        + expression(): ExpressionContext
+        ' ... other parsing methods
+    }
+    
+    class DroneOneBaseVisitor {
+        ' ANTLR generated base visitor
+        + visit(tree: ParseTree): T
+        + visitChildren(node: RuleNode): T
+    }
+    
+    class DroneOneListener {
+        ' ANTLR generated listener interface
+    }
+    
+    class DroneOneBaseListener {
+        ' ANTLR generated base listener
+    }
+    
+    DroneOneAnalyzer ..> DroneOneLexer : creates >
+    DroneOneAnalyzer ..> DroneOneParser : creates >
+    DroneOneAnalyzer ..> DroneOneSemanticVisitor : creates >
+    DroneOneSemanticVisitor --|> DroneOneBaseVisitor
+    DroneOneSemanticVisitor ..> DroneOneParser : uses contexts >
+}
+
+package com.shodrone.DroneProgramManagement.DroneTwo {
+    class DroneTwoAnalyzer {
+        + {static} analyzeFile(filePath: String): List<String>
+        + {static} main(args: String[]): void
+    }
+    
+    class DroneTwoSemanticVisitor extends DroneTwoBaseVisitor {
+        - errorMessages: List<String>
+        - symbolTable: Map<String, String>
+        + getErrorMessages(): List<String>
+        + visitProgram(ctx: ProgramContext): Void
+        + visitVariableDeclaration(ctx: VariableDeclarationContext): Void
+        + visitInstruction(ctx: InstructionContext): Void
+        + visitExpression(ctx: ExpressionContext): Void
+        - addError(message: String): void
+        - validateVariableExists(name: String, line: int): boolean
+    }
+    
+    class DroneTwoLexer {
+        ' ANTLR generated from DroneTwo.g4
+        + DroneTwoLexer(input: CharStream)
+        ' Token definitions and lexer rules
+    }
+    
+    class DroneTwoParser {
+        ' ANTLR generated from DroneTwo.g4
+        + DroneTwoParser(input: TokenStream)
+        + program(): ProgramContext
+        + statement(): StatementContext
+        + declaration(): DeclarationContext
+        + instruction(): InstructionContext
+        + expression(): ExpressionContext
+        ' ... other parsing methods
+    }
+    
+    class DroneTwoBaseVisitor {
+        ' ANTLR generated base visitor
+        + visit(tree: ParseTree): T
+        + visitChildren(node: RuleNode): T
+    }
+    
+    DroneTwoAnalyzer ..> DroneTwoLexer : creates >
+    DroneTwoAnalyzer ..> DroneTwoParser : creates >
+    DroneTwoAnalyzer ..> DroneTwoSemanticVisitor : creates >
+    DroneTwoSemanticVisitor --|> DroneTwoBaseVisitor
+    DroneTwoSemanticVisitor ..> DroneTwoParser : uses contexts >
+}
+
+package com.shodrone.dronemanagement.domain {
+    class ProgrammingLanguage {
+        - languageName: String
+        + valueOf(name: String): ProgrammingLanguage
+        + name(): String
+        + compareTo(other: ProgrammingLanguage): int
+        + equals(o: Object): boolean
+        + hashCode(): int
+        + toString(): String
+    }
+    
+    class DroneModel {
+        ' ... other attributes
+        + getProgrammingLanguage(): ProgrammingLanguage
+    }
+    
+    DroneModel o-- ProgrammingLanguage : has >
+}
+
+package com.shodrone.application {
+    ' Example Client for US346
+    class ValidateDroneProgramService {
+        + validateProgram(filePath: String, droneModel: DroneModel): List<String>
+    }
+    ValidateDroneProgramService ..> com.shodrone.DroneProgramManagement.DroneOne.DroneOneAnalyzer : uses >
+    ValidateDroneProgramService ..> com.shodrone.DroneProgramManagement.DroneTwo.DroneTwoAnalyzer : uses >
+    ValidateDroneProgramService ..> com.shodrone.dronemanagement.domain.DroneModel : uses >
+}
+
+package java.util {
+    interface List<T> {
+        + add(element: T): boolean
+        + isEmpty(): boolean
+        + size(): int
+    }
+}
+
+com.shodrone.DroneProgramManagement.DroneOne.DroneOneAnalyzer ..> java.util.List : returns >
+com.shodrone.DroneProgramManagement.DroneTwo.DroneTwoAnalyzer ..> java.util.List : returns >
+
+' Notes
+note right of com.shodrone.DroneProgramManagement.DroneOne.DroneOneAnalyzer
+  File-based analyzer for DroneOne language.
+  Uses ANTLR parser and semantic visitor
+  to validate drone programs.
+  Returns list of error messages.
+end note
+
+note right of com.shodrone.DroneProgramManagement.DroneTwo.DroneTwoAnalyzer
+  File-based analyzer for DroneTwo language.
+  Uses ANTLR parser and semantic visitor
+  to validate drone programs.
+  Returns list of error messages.
+end note
+
+note top of com.shodrone.dronemanagement.domain.ProgrammingLanguage
+  Existing domain entity.
+  Value object representing programming
+  languages supported by drone models.
+end note
+
+note left of com.shodrone.DroneProgramManagement.DroneOne.DroneOneLexer
+  ANTLR generated Lexer
+  for DroneOne.g4 grammar.
+end note
+
+note right of com.shodrone.DroneProgramManagement.DroneTwo.DroneTwoLexer
+  ANTLR generated Lexer
+  for DroneTwo.g4 grammar.
+end note
+
+@enduml

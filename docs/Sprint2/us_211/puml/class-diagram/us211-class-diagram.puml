@@ -1,0 +1,27 @@
+@startuml
+class AddUserUI {
+  - theController: AddUserController
+  + doShow(): boolean
+  - readValidPassword(): String
+  - selectRoles(): Set<Role>
+  - showRoles(): boolean
+}
+
+class AddUserController {
+  - authz: AuthorizationService
+  - userSvc: UserManagementService
+  + getRoleTypes(): Role[]
+  + addUser(...): SystemUser
+}
+
+class Role
+class SystemUser
+class UserManagementService
+class AuthorizationService
+
+AddUserUI --> AddUserController
+AddUserController --> UserManagementService
+AddUserController --> AuthorizationService
+AddUserController --> Role
+AddUserController --> SystemUser
+@enduml

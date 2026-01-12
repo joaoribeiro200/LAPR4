@@ -1,0 +1,103 @@
+@startuml us317-respond-sequence
+
+actor "CRM Collaborator" as CRM
+participant "AcceptProposalAsCRMUI" as UI
+participant "AcceptProposalAsCRMController" as Controller
+participant "AuthorizationService" as Auth
+participant "ShowProposalRepository" as Repository
+participant "ShowProposal" as Proposal
+
+activate CRM
+CRM -> UI : selectOption("Respond to Customer-Rejected Proposals")
+activate UI
+
+UI -> Controller : listCustomerRejectedProposals()
+activate Controller
+
+Controller -> Auth : ensureAuthenticatedUserHasAnyOf(CRM_COLLABORATOR, POWER_USER)
+activate Auth
+Auth --> Controller : authorized
+deactivate Auth
+
+Controller -> Repository : findByStatus(REJECTED_BY_CUSTOMER)
+activate Repository
+Repository --> Controller : Iterable<ShowProposal>
+deactivate Repository
+
+Controller --> UI : List<ShowProposal> rejectedProposals
+deactivate Controller
+
+alt rejectedProposals.isEmpty()
+    UI -> CRM : displayNoProposalsMessage()
+else proposals available
+    UI -> UI : displayProposalList(rejectedProposals)
+    UI -> CRM : displayProposalOptions()
+    
+    CRM -> UI : selectProposal(proposalNumber)
+    
+    alt valid selection
+        UI -> UI : selectedProposal = proposals.get(index)
+        
+        UI -> CRM : displayProposalDetails(selectedProposal)
+        
+        UI -> CRM : promptForCRMResponse()
+        CRM -> UI : enterCRMResponse(responseText)
+        
+        alt responseText not empty
+            UI -> Controller : respondAndResendProposal(selectedProposal, responseText)
+            activate Controller
+            
+            Controller -> Auth : ensureAuthenticatedUserHasAnyOf(CRM_COLLABORATOR, POWER_USER)
+            activate Auth
+            Auth --> Controller : authorized
+            deactivate Auth
+            
+            Controller -> Proposal : respondAndResendToCustomer(responseText)
+            activate Proposal
+            
+            alt proposal.status == REJECTED_BY_CUSTOMER AND responseText not empty
+                Proposal -> Proposal : crmResponse = responseText
+                Proposal -> Proposal : status = SENT_TO_CUSTOMER
+                Proposal -> Proposal : feedback = null
+                Proposal -> Proposal : customerAcceptanceEmailReference = null
+                Proposal -> Proposal : updatedAt = now()
+                Proposal --> Controller : success
+            else invalid conditions
+                Proposal --> Controller : throw IllegalStateException/Precondition
+            end
+            deactivate Proposal
+            
+            Controller -> Repository : save(proposal)
+            activate Repository
+            Repository --> Controller : savedProposal
+            deactivate Repository
+            
+            Controller --> UI : ShowProposal result
+            deactivate Controller
+            
+            UI -> CRM : displaySuccessMessage("Proposal responded and resent")
+            UI -> CRM : displayNewStatus(proposal.status)
+            
+        else empty response
+            UI -> CRM : displayEmptyResponseError()
+        end
+        
+    else invalid selection
+        UI -> CRM : displayInvalidSelectionError()
+    end
+    
+    alt user cancels
+        UI -> CRM : displayCancellationMessage()
+    end
+end
+
+alt IllegalStateException/Precondition
+    UI -> CRM : displayValidationError(exception.message)
+else General Exception
+    UI -> CRM : displayGeneralError(exception.message)
+end
+
+deactivate UI
+deactivate CRM
+
+@enduml

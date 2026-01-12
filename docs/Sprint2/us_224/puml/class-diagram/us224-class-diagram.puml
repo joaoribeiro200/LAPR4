@@ -1,0 +1,82 @@
+@startuml
+skinparam monochrome true
+skinparam classAttributeIconSize 0
+hide empty members
+
+class DisableCustomerRepresentativeUI {
+  - DisableCustomerRepresentativeController controller
+  + boolean show()
+}
+
+class DisableCustomerRepresentativeAction {
+  + boolean execute()
+}
+
+class DisableCustomerRepresentativeController {
+  - AuthorizationService authz
+  - CustomerRepresentativeRepository representativeRepository
+  + CustomerRepresentativeDTO disableRepresentative(Long representativeId)
+  + Iterable<CustomerRepresentativeDTO> listAllActiveRepresentatives()
+}
+
+class CustomerRepresentativeDTO {
+  - Long id
+  - String name
+  - String email
+  - String status
+  + Long id()
+  + String name()
+  + String email()
+  + String status()
+}
+
+class CustomerRepresentative {
+  - Long id
+  - String name
+  - Email email
+  - RepresentativeStatus status
+  + Long identity()
+  + String name()
+  + Email email()
+  + RepresentativeStatus status()
+  + void disable()
+  + CustomerRepresentativeDTO toDTO()
+}
+
+interface CustomerRepresentativeRepository {
+  + Optional<CustomerRepresentative> findById(Long id)
+  + Iterable<CustomerRepresentative> findAllActive()
+  + CustomerRepresentative save(CustomerRepresentative entity)
+}
+
+class Email {
+  - String address
+  + Email(String address)
+}
+
+enum RepresentativeStatus {
+  ACTIVE
+  DISABLED
+}
+
+interface AuthorizationService
+class ShodroneRoles
+
+
+DisableCustomerRepresentativeAction --> DisableCustomerRepresentativeUI : executes >
+DisableCustomerRepresentativeUI --> DisableCustomerRepresentativeController : uses >
+DisableCustomerRepresentativeUI --> CustomerRepresentativeDTO : uses >
+
+DisableCustomerRepresentativeController --> CustomerRepresentativeRepository : uses >
+DisableCustomerRepresentativeController --> AuthorizationService : uses >
+DisableCustomerRepresentativeController --> ShodroneRoles : uses >
+DisableCustomerRepresentativeController --> CustomerRepresentative : uses/modifies >
+DisableCustomerRepresentativeController --> CustomerRepresentativeDTO : creates >
+
+CustomerRepresentativeRepository --> CustomerRepresentative : manages >
+
+CustomerRepresentative --> Email : has >
+CustomerRepresentative --> RepresentativeStatus : has >
+CustomerRepresentative --> CustomerRepresentativeDTO : creates >
+
+@enduml

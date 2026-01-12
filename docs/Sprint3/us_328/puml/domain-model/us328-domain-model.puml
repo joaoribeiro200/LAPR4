@@ -1,0 +1,70 @@
+@startuml us328-domain-model
+
+!define ENTITY class
+!define VALUE_OBJECT class
+!define ENUM enum
+!define AGGREGATE_ROOT class
+    
+    AGGREGATE_ROOT Drone {
+        - id : Long <<identity>>
+        - serialNumber : SerialNumber
+        - model : DroneModel
+        - status : DroneStatus
+        - currentUsageTime : int
+        - usageLogs : List<UsageLog>
+        - recordHistory : List<RecordMaintenance>
+    }
+
+    ENTITY DroneModel {
+        - id : Long <<identity>>
+        - modelName : String
+        - maintenanceThresholdMinutes : int
+    }
+
+    ENTITY UsageLog {
+        - id : Long <<identity>>
+        - sessionUsageTimeMinutes : int
+        - recordedAt : LocalDateTime
+        - description : String
+        - drone : Drone
+    }
+
+    ENTITY RecordMaintenance {
+        - id : Long <<identity>>
+        - actualSessionTimeMinutes : int
+        - recordedAt : LocalDateTime
+        - description : String
+        - user : SystemUser
+        - maintenanceTypeId : Long
+        - drone : Drone
+    }
+
+    AGGREGATE_ROOT MaintenanceType {
+        - id : Long <<identity>>
+        - name : String
+        - description : String
+        - resetsUsageTime : Boolean
+    }
+
+    VALUE_OBJECT SerialNumber {
+        - value : String
+    }
+
+    ENUM DroneStatus {
+        ACTIVATED
+        DEACTIVATED
+        MAINTENANCE
+        NEEDS_MAINTENANCE
+    }
+
+
+' Relationships
+Drone "1"--"1" SerialNumber : has
+Drone "1"--"*" UsageLog : records
+Drone "1"--"*" RecordMaintenance : has
+Drone "*"--"1" DroneModel : classified by
+Drone "*"--"1" DroneStatus : has
+
+RecordMaintenance "*"--"1" MaintenanceType : references by ID
+
+@enduml
